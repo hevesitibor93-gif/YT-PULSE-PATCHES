@@ -6,3 +6,5 @@ reseam {
         version = "5.0.0-dev.1",
     )
 }
+
+reseamStrings { objectName = "app.ytpulse.patches.youtube.YoutubePatchStrings" }
