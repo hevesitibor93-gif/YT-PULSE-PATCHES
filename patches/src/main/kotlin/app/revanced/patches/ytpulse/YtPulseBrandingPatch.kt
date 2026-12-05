@@ -27,9 +27,10 @@ val ytPulseBrandingPatch = resourcePatch(
 
     execute {
         val manifestFile: File = get("AndroidManifest.xml")
-        val document = DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder()
-            .parse(manifestFile)
+        val documentFactory = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+        }
+        val document = documentFactory.newDocumentBuilder().parse(manifestFile)
 
         val manifest = document.documentElement
             ?: throw PatchException("Could not find the manifest root element")
