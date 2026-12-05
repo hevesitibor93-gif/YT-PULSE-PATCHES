@@ -1,0 +1,70 @@
+name: Build YT PULSE Reseam bundle
+
+on:
+  push:
+    branches:
+      - reseam-port
+    paths:
+      - "reseam/**"
+      - ".github/workflows/build-reseam.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 9.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36"
+
+      - name: Install matching Reseam CLI and temporary test key
+        id: reseam
+        env:
+          RESEAM_VERSION: "1.2.1"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/reseam" "https://cdn.reseam.app/engine/v${RESEAM_VERSION}/reseam-linux-x64"
+          chmod +x "$RUNNER_TEMP/reseam"
+          "$RUNNER_TEMP/reseam" bundle keygen --out "$RUNNER_TEMP/yt-pulse-test.key" | tee "$RUNNER_TEMP/keygen.txt"
+          PUBLIC_KEY=$(sed -n 's/.*public key (hex): //p' "$RUNNER_TEMP/keygen.txt" | tail -n 1)
+          test -n "$PUBLIC_KEY"
+          echo "public_key=$PUBLIC_KEY" >> "$GITHUB_OUTPUT"
+          echo "RESEAM_BIN=$RUNNER_TEMP/reseam" >> "$GITHUB_ENV"
+          echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Build Reseam bundle
+        run: gradle -p reseam bundle --no-daemon
+
+      - name: Verify generated bundle and patch metadata
+        run: |
+          test -s reseam/build/reseam/yt-pulse.reseam
+          "$RESEAM_BIN" bundle list reseam/build/reseam/yt-pulse.reseam --trust "${{ steps.reseam.outputs.public_key }}" | tee reseam-patch-list.txt
+          grep -F "YT PULSE app name" reseam-patch-list.txt
+
+      - name: Upload Reseam bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-RESEAM-TEST
+          path: |
+            reseam/build/reseam/yt-pulse.reseam
+            reseam-patch-list.txt
+          if-no-files-found: error
+          retention-days: 14
