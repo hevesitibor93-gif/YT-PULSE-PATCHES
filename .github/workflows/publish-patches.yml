@@ -32,16 +32,15 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
         run: ./gradlew :patches:buildAndroid --no-daemon -PgithubPackagesUsername="$GITHUB_ACTOR" -PgithubPackagesPassword="$GITHUB_TOKEN"
 
-      - name: Prepare release asset
+      - name: Publish bundle to stable raw URL
         run: |
           mkdir -p dist
           cp patches/build/libs/*.rvp dist/yt-pulse-patches-v1.0.5.rvp
           test -s dist/yt-pulse-patches-v1.0.5.rvp
-
-      - name: Publish GitHub release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create v1.0.5 dist/yt-pulse-patches-v1.0.5.rvp \
-            --title "YT PULSE Patches v1.0.5" \
-            --notes "Custom ReVanced patch bundle for YouTube 20.40.45."
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/yt-pulse-patches-v1.0.5.rvp
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish YT PULSE patch bundle"
+            git push
+          fi
