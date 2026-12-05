@@ -42,7 +42,11 @@ jobs:
           grep -F "YT PULSE app name" patches-list.txt
 
       - name: Test branding patch on a compiled Android fixture APK
+        id: fixture_test
+        continue-on-error: true
         run: |
+          set -x
+          exec > >(tee fixture-test.log) 2>&1
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
           if [ -z "$SDKMANAGER" ]; then
@@ -80,6 +84,23 @@ jobs:
           "$AAPT" dump badging fixture-patched.apk | tee fixture-patched-badging.txt
           grep -F "package: name='com.ytpulse.youtube'" fixture-patched-badging.txt
           grep -F "application-label:'YT PULSE'" fixture-patched-badging.txt
+
+      - name: Upload fixture diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-FIXTURE-DIAGNOSTICS
+          path: |
+            fixture-test.log
+            fixture.apk
+            fixture-patched.apk
+            fixture-patched-badging.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Fail job if fixture test failed
+        if: steps.fixture_test.outcome == 'failure'
+        run: exit 1
 
       - name: Upload RVP bundle
         uses: actions/upload-artifact@v4
