@@ -79,7 +79,7 @@ jobs:
         run: |
           curl -fsSL -o "$RUNNER_TEMP/reseam" "https://cdn.reseam.app/engine/v${RESEAM_VERSION}/reseam-linux-x64"
           chmod +x "$RUNNER_TEMP/reseam"
-          "$RESEAM_BIN" bundle keygen --out "$RUNNER_TEMP/yt-pulse-test.key" | tee "$RUNNER_TEMP/keygen.txt"
+          "$RUNNER_TEMP/reseam" bundle keygen --out "$RUNNER_TEMP/yt-pulse-test.key" | tee "$RUNNER_TEMP/keygen.txt"
           PUBLIC_KEY=$(sed -n 's/.*public key (hex): //p' "$RUNNER_TEMP/keygen.txt" | tail -n 1)
           test -n "$PUBLIC_KEY"
           echo "public_key=$PUBLIC_KEY" >> "$GITHUB_OUTPUT"
@@ -148,7 +148,7 @@ jobs:
           BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           test -x "$BUILD_TOOLS/apksigner"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs --min-sdk-version 24 output/YT-PULSE-20.05.46.apk | tee output/signature-verification.txt
-          grep -q "Verified using v2 scheme: true" output/signature-verification.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" output/signature-verification.txt
           sha256sum output/YT-PULSE-20.05.46.apk
 
       - name: Upload YT PULSE test build
