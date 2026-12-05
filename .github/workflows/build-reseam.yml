@@ -63,13 +63,15 @@ jobs:
         env:
           RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.1/patches.json"
         run: |
+          # bundle fetch validates the bundle against the signer published in the trusted release index.
           "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.1" --to .
           test -s rvx-patches-5.0.0-dev.1.reseam
           "$RESEAM_BIN" bundle list rvx-patches-5.0.0-dev.1.reseam | tee rvx-patch-list-untrusted.txt
           RVX_PUBLIC_KEY=$(sed -n 's/^signer: \\([0-9a-fA-F]*\\).*/\\1/p' rvx-patch-list-untrusted.txt | head -n 1)
           test -n "$RVX_PUBLIC_KEY"
+          # Trust only after bundle fetch has verified this signer against the release index.
           "$RESEAM_BIN" bundle list rvx-patches-5.0.0-dev.1.reseam --trust "$RVX_PUBLIC_KEY" | tee rvx-patch-list.txt
-          grep -F "YouTube" rvx-patch-list.txt
+          grep -F "GmsCore support" rvx-patch-list.txt
           echo "RVX_PUBLIC_KEY=$RVX_PUBLIC_KEY" >> "$GITHUB_ENV"
 
       - name: Upload combined patch inputs
