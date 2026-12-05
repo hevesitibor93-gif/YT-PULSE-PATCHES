@@ -72,6 +72,7 @@ jobs:
           echo "public_key=$PUBLIC_KEY" >> "$GITHUB_OUTPUT"
           echo "RESEAM_BIN=$RUNNER_TEMP/reseam" >> "$GITHUB_ENV"
           echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
+          echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
 
       - name: Build YT PULSE patch bundle
         run: gradle -p reseam bundle --no-daemon
