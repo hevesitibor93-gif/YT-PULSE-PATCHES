@@ -18,3 +18,16 @@ pluginManagement {
 plugins {
     id("app.revanced.patches") version "1.0.0-dev.5"
 }
+
+dependencyResolutionManagement {
+    repositories {
+        maven {
+            name = "ReVancedPatcher"
+            url = uri("https://maven.pkg.github.com/revanced/revanced-patcher")
+            credentials {
+                username = System.getenv("GITHUB_ACTOR")
+                password = System.getenv("GITHUB_TOKEN")
+            }
+        }
+    }
+}
