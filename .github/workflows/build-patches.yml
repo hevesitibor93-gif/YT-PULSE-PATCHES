@@ -33,6 +33,14 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
         run: ./gradlew :patches:buildAndroid --no-daemon -PgithubPackagesUsername="$GITHUB_ACTOR" -PgithubPackagesPassword="$GITHUB_TOKEN"
 
+      - name: Verify patches with ReVanced CLI
+        run: |
+          RVP=$(find patches/build/libs -maxdepth 1 -name '*.rvp' -print -quit)
+          test -n "$RVP"
+          curl -fsSL https://github.com/ReVanced/revanced-cli/releases/download/v6.0.0/revanced-cli-6.0.0-all.jar -o revanced-cli.jar
+          java -jar revanced-cli.jar list-patches --packages --versions --options -bp "$RVP" | tee patches-list.txt
+          grep -F "YT PULSE app name" patches-list.txt
+
       - name: Upload RVP bundle
         uses: actions/upload-artifact@v4
         with:
