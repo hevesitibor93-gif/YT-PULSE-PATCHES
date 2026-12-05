@@ -41,6 +41,9 @@ jobs:
           java -jar revanced-cli.jar list-patches --packages --versions --options -bp "$RVP" | tee patches-list.txt
           grep -F "YT PULSE app name" patches-list.txt
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Test branding patch on a compiled Android fixture APK
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
