@@ -41,6 +41,28 @@ jobs:
           java -jar revanced-cli.jar list-patches --packages --versions --options -bp "$RVP" | tee patches-list.txt
           grep -F "YT PULSE app name" patches-list.txt
 
+      - name: Test branding patch on a compiled Android fixture APK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p fixture
+          cat > fixture/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.google.android.youtube"
+              android:versionCode="1557278144"
+              android:versionName="20.40.45">
+              <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
+              <application android:label="Fixture YouTube" android:hasCode="false" />
+          </manifest>
+          EOF
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$AAPT" package -f -M fixture/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -F fixture.apk
+          RVP=$(find patches/build/libs -maxdepth 1 -name '*.rvp' -print -quit)
+          java -jar revanced-cli.jar patch -bp "$RVP" --exclusive -e "YT PULSE app name" -o fixture-patched.apk fixture.apk
+          "$AAPT" dump badging fixture-patched.apk | tee fixture-patched-badging.txt
+          grep -F "package: name='com.ytpulse.youtube'" fixture-patched-badging.txt
+          grep -F "application-label:'YT PULSE'" fixture-patched-badging.txt
+
       - name: Upload RVP bundle
         uses: actions/upload-artifact@v4
         with:
