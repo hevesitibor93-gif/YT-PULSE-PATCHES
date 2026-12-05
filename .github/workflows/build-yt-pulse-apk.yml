@@ -1,0 +1,55 @@
+name: Build YT PULSE APK test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout patch sources
+        uses: actions/checkout@v4
+        with:
+          ref: reseam-port
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.0"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36"
+
+      - name: Download YouTube 20.05.46 ARM64 split APKs
+        run: |
+          mkdir -p input
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/wr4gow7hbxfh2nkwverd1/base.apk?rlkey=50yu9wodyqrybfipr1eonunhs&st=ncgpg405&dl=1' -o input/base.apk
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/mqqfyv8q72rs24a8vx3st/split_config.arm64_v8a.apk?rlkey=wq558xx5fpzre6fvqnbyld8fa&st=q50tzdfy&dl=1' -o input/split_config.arm64_v8a.apk
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/6fmyqewxqufd8umgtm781/split_config.hu.apk?rlkey=0lyx1ubaj6aj96cig2kmoh4xx&st=hmt1i0yw&dl=1' -o input/split_config.hu.apk
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/ynnchsv06tu1bflwkqbgr/split_config.xxhdpi.apk?rlkey=osw3n25lalfx5eeot3veucfrc&st=2lzjjzht&dl=1' -o input/split_config.xxhdpi.apk
+          for f in input/*.apk; do
+            test -s "$f"
+            unzip -t "$f"
+          done
+          zip -j input/youtube-20.05.46-arm64.apks input/*.apk
+          unzip -l input/youtube-20.05.46-arm64.apks
+          sha256sum input/*.apk input/*.apks
+
+      - name: Upload source APK set for verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-YOUTUBE-20.05.46-ARM64-SOURCE
+          path: input/youtube-20.05.46-arm64.apks
+          if-no-files-found: error
+          retention-days: 7
