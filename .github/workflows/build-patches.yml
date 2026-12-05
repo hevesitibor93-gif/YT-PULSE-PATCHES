@@ -43,8 +43,19 @@ jobs:
 
       - name: Test branding patch on a compiled Android fixture APK
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager was not found under $SDK_ROOT/cmdline-tools"
+            find /usr/local/lib/android/sdk -maxdepth 5 -type f -name sdkmanager -print || true
+            exit 1
+          fi
+          chmod +x "$SDKMANAGER"
+          "$SDKMANAGER" --version
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
+          test -x "$AAPT"
+          mkdir -p fixture
           mkdir -p fixture
           cat > fixture/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -56,8 +67,7 @@ jobs:
               <application android:label="Fixture YouTube" android:hasCode="false" />
           </manifest>
           EOF
-          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
-          "$AAPT" package -f -M fixture/AndroidManifest.xml -I "$ANDROID_HOME/platforms/android-35/android.jar" -F fixture.apk
+          "$AAPT" package -f -M fixture/AndroidManifest.xml -I "$SDK_ROOT/platforms/android-35/android.jar" -F fixture.apk
           RVP=$(find patches/build/libs -maxdepth 1 -name '*.rvp' -print -quit)
           java -jar revanced-cli.jar patch -bp "$RVP" --exclusive -e "YT PULSE app name" -o fixture-patched.apk fixture.apk
           "$AAPT" dump badging fixture-patched.apk | tee fixture-patched-badging.txt
