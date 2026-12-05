@@ -59,12 +59,27 @@ jobs:
           "$RESEAM_BIN" bundle list reseam/build/reseam/yt-pulse.reseam --trust "${{ steps.reseam.outputs.public_key }}" | tee reseam-patch-list.txt
           grep -F "YT PULSE app name" reseam-patch-list.txt
 
-      - name: Upload Reseam bundle
+      - name: Download and verify Anddea RVX bundle
+        env:
+          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.1/patches.json"
+        run: |
+          curl -fsSL "$RVX_INDEX" -o rvx-patches.json
+          RVX_PUBLIC_KEY=$(jq -er '.bundle.public_key' rvx-patches.json)
+          RVX_BUNDLE_URL=$(jq -er '.releases[] | select(.version == "v5.0.0-dev.1") | .download_url' rvx-patches.json)
+          curl -fL "$RVX_BUNDLE_URL" -o rvx-patches.reseam
+          test -s rvx-patches.reseam
+          "$RESEAM_BIN" bundle list rvx-patches.reseam --trust "$RVX_PUBLIC_KEY" | tee rvx-patch-list.txt
+          grep -F "YouTube" rvx-patch-list.txt
+          echo "RVX_PUBLIC_KEY=$RVX_PUBLIC_KEY" >> "$GITHUB_ENV"
+
+      - name: Upload combined patch inputs
         uses: actions/upload-artifact@v4
         with:
-          name: YT-PULSE-RESEAM-TEST
+          name: YT-PULSE-RVX-COMBINED-TEST
           path: |
             reseam/build/reseam/yt-pulse.reseam
             reseam-patch-list.txt
+            rvx-patches.reseam
+            rvx-patch-list.txt
           if-no-files-found: error
           retention-days: 14
