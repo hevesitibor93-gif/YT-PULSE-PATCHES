@@ -13,7 +13,7 @@ This repository follows the official ReVanced Patches Gradle template and is bui
 - [ ] PULSE Engine integration
 - [ ] Playback and background-control patches
 
-The branding patch changes only the Android application label. It deliberately keeps the original YouTube package name, so Google sign-in and app identity are not changed by this patch. It currently declares compatibility with YouTube 20.05.46.
+The branding patch changes only the Android application label. It deliberately keeps the original YouTube package name, so Google sign-in and app identity are not changed by this patch. It currently declares compatibility with YouTube 20.40.45.
 
 ## Build
 
