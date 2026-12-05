@@ -130,7 +130,7 @@ jobs:
           test -x "$BUILD_TOOLS/apksigner"
           fingerprints=()
           for apk in output/verify/*.apk; do
-            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk" | tee "$apk.verify.txt"
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs --min-sdk-version 24 "$apk" | tee "$apk.verify.txt"
             fingerprint=$(sed -n 's/Signer #1 certificate SHA-256 digest: //p' "$apk.verify.txt" | head -n 1)
             test -n "$fingerprint"
             fingerprints+=("$fingerprint")
