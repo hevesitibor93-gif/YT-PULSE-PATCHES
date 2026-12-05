@@ -1,5 +1,14 @@
 group = "com.ytpulse"
 
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.addAll(
+            "-Xexplicit-backing-fields",
+            "-Xcontext-parameters"
+        )
+    }
+}
+
 patches {
     about {
         name = "YT PULSE Patches"
