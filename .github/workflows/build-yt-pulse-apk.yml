@@ -36,7 +36,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platforms;android-36"
+          packages: "platforms;android-36;build-tools;36.0.0"
 
       - name: Download verified YouTube 20.05.46 ARM64 source artifact
         uses: actions/download-artifact@v4
@@ -51,7 +51,6 @@ jobs:
         run: |
           test -s input/youtube-20.05.46-arm64.apks
           unzip -t input/youtube-20.05.46-arm64.apks
-          unzip -l input/youtube-20.05.46-arm64.apks
           mkdir -p source-check
           unzip -o input/youtube-20.05.46-arm64.apks -d source-check >/dev/null
           test -s source-check/base.apk
@@ -71,7 +70,6 @@ jobs:
           test -n "$PUBLIC_KEY"
           echo "public_key=$PUBLIC_KEY" >> "$GITHUB_OUTPUT"
           echo "RESEAM_BIN=$RUNNER_TEMP/reseam" >> "$GITHUB_ENV"
-          echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
           echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
 
       - name: Build YT PULSE patch bundle
@@ -121,6 +119,7 @@ jobs:
           mkdir -p output/verify
           unzip -o output/YT-PULSE-20.05.46.apks -d output/verify >/dev/null
           BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          test -x "$BUILD_TOOLS/apksigner"
           fingerprints=()
           for apk in output/verify/*.apk; do
             "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk" | tee "$apk.verify.txt"
