@@ -30,7 +30,8 @@ jobs:
       - name: Build patch bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid --no-daemon
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: ./gradlew :patches:buildAndroid --no-daemon -PgithubPackagesUsername="$GITHUB_ACTOR" -PgithubPackagesPassword="$GITHUB_TOKEN"
 
       - name: Upload RVP bundle
         uses: actions/upload-artifact@v4
