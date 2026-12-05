@@ -1,4 +1,4 @@
-name: Build YT PULSE APK test
+name: Build YT PULSE patched APK
 
 on:
   push:
@@ -6,44 +6,123 @@ on:
       - reseam-port
     paths:
       - ".github/workflows/build-yt-pulse-apk.yml"
+      - "reseam/**"
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   patch:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout patch sources
+      - name: Checkout YT PULSE patches
         uses: actions/checkout@v4
         with:
           ref: reseam-port
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 9.8.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.0"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-36"
 
-      - name: Download YouTube 20.05.46 ARM64 split APKs
-        run: |
-          mkdir -p input
-          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/wr4gow7hbxfh2nkwverd1/base.apk?rlkey=50yu9wodyqrybfipr1eonunhs&st=ncgpg405&dl=1' -o input/base.apk
-          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/mqqfyv8q72rs24a8vx3st/split_config.arm64_v8a.apk?rlkey=wq558xx5fpzre6fvqnbyld8fa&st=q50tzdfy&dl=1' -o input/split_config.arm64_v8a.apk
-          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/6fmyqewxqufd8umgtm781/split_config.hu.apk?rlkey=0lyx1ubaj6aj96cig2kmoh4xx&st=hmt1i0yw&dl=1' -o input/split_config.hu.apk
-          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/ynnchsv06tu1bflwkqbgr/split_config.xxhdpi.apk?rlkey=osw3n25lalfx5eeot3veucfrc&st=2lzjjzht&dl=1' -o input/split_config.xxhdpi.apk
-          for f in input/*.apk; do
-            test -s "$f"
-            unzip -t "$f"
-          done
-          zip -j input/youtube-20.05.46-arm64.apks input/*.apk
-          unzip -l input/youtube-20.05.46-arm64.apks
-          sha256sum input/*.apk input/*.apks
-
-      - name: Upload source APK set for verification
-        uses: actions/upload-artifact@v4
+      - name: Download verified YouTube 20.05.46 ARM64 source artifact
+        uses: actions/download-artifact@v4
         with:
           name: YT-PULSE-YOUTUBE-20.05.46-ARM64-SOURCE
-          path: input/youtube-20.05.46-arm64.apks
+          path: input
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 47577030470
+
+      - name: Verify source APK set
+        run: |
+          test -s input/youtube-20.05.46-arm64.apks
+          unzip -t input/youtube-20.05.46-arm64.apks
+          unzip -l input/youtube-20.05.46-arm64.apks
+          mkdir -p source-check
+          unzip -o input/youtube-20.05.46-arm64.apks -d source-check >/dev/null
+          test -s source-check/base.apk
+          test -s source-check/split_config.arm64_v8a.apk
+          test -s source-check/split_config.hu.apk
+          test -s source-check/split_config.xxhdpi.apk
+
+      - name: Install Reseam CLI and generate test signing key
+        id: reseam
+        env:
+          RESEAM_VERSION: "1.4.0"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/reseam" "https://cdn.reseam.app/engine/v${RESEAM_VERSION}/reseam-linux-x64"
+          chmod +x "$RUNNER_TEMP/reseam"
+          "$RUNNER_TEMP/reseam" bundle keygen --out "$RUNNER_TEMP/yt-pulse-test.key" | tee "$RUNNER_TEMP/keygen.txt"
+          PUBLIC_KEY=$(sed -n 's/.*public key (hex): //p' "$RUNNER_TEMP/keygen.txt" | tail -n 1)
+          test -n "$PUBLIC_KEY"
+          echo "public_key=$PUBLIC_KEY" >> "$GITHUB_OUTPUT"
+          echo "RESEAM_BIN=$RUNNER_TEMP/reseam" >> "$GITHUB_ENV"
+          echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
+
+      - name: Build YT PULSE patch bundle
+        run: gradle -p reseam bundle --no-daemon
+
+      - name: Fetch and verify official Anddea RVX bundle
+        env:
+          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.1/patches.json"
+        run: |
+          "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.1" --to .
+          cp rvx-patches-5.0.0-dev.1.reseam rvx-patches.reseam
+          "$RESEAM_BIN" bundle list rvx-patches.reseam | tee rvx-list-untrusted.txt
+          RVX_PUBLIC_KEY=$(awk '/^signer: / {print $2; exit}' rvx-list-untrusted.txt)
+          test -n "$RVX_PUBLIC_KEY"
+          "$RESEAM_BIN" bundle list rvx-patches.reseam --trust "$RVX_PUBLIC_KEY" | tee rvx-patch-list.txt
+          grep -F "GmsCore support" rvx-patch-list.txt
+          grep -F "20.05.46" rvx-patch-list.txt
+          echo "RVX_PUBLIC_KEY=$RVX_PUBLIC_KEY" >> "$GITHUB_ENV"
+
+      - name: Apply RVX and YT PULSE patches together
+        env:
+          YT_PULSE_PUBLIC_KEY: ${{ steps.reseam.outputs.public_key }}
+        run: |
+          mkdir -p output
+          "$RESEAM_BIN" patch input/youtube-20.05.46-arm64.apks \
+            --bundle rvx-patches.reseam \
+            --bundle reseam/build/reseam/yt-pulse.reseam \
+            --trust "$RVX_PUBLIC_KEY" \
+            --trust "$YT_PULSE_PUBLIC_KEY" \
+            --preset recommended \
+            --abi arm64-v8a \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.gmsCoreVendorGroupId=app.revanced" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.checkGmsCore=true" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTube=anddea.youtube" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTubeMusic=anddea.youtube.music" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.patchAllManifest=true" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.settings.settingsPatch.rvxSettingsLabel=YT PULSE" \
+            --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
+            --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.appIcon=original" \
+            --output output/YT-PULSE-20.05.46.apks
+
+      - name: Verify patched output
+        run: |
+          test -s output/YT-PULSE-20.05.46.apks
+          unzip -t output/YT-PULSE-20.05.46.apks
+          unzip -l output/YT-PULSE-20.05.46.apks
+          sha256sum output/YT-PULSE-20.05.46.apks
+
+      - name: Upload YT PULSE test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-20.05.46-RVX-TEST
+          path: output/YT-PULSE-20.05.46.apks
           if-no-files-found: error
           retention-days: 7
