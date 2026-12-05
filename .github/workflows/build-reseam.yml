@@ -38,7 +38,7 @@ jobs:
       - name: Install matching Reseam CLI and temporary test key
         id: reseam
         env:
-          RESEAM_VERSION: "1.2.1"
+          RESEAM_VERSION: "1.4.0"
         run: |
           curl -fsSL -o "$RUNNER_TEMP/reseam" "https://cdn.reseam.app/engine/v${RESEAM_VERSION}/reseam-linux-x64"
           chmod +x "$RUNNER_TEMP/reseam"
