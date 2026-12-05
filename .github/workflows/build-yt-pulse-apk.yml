@@ -113,6 +113,25 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.appIcon=original" \
             --output output/YT-PULSE-20.05.46.apks
 
+      - name: Re-sign every split with the same APK certificate
+        run: |
+          set -euo pipefail
+          test -s output/YT-PULSE-20.05.46.pk8
+          test -s output/YT-PULSE-20.05.46.der
+          mkdir -p output/splits
+          unzip -o output/YT-PULSE-20.05.46.apks -d output/splits >/dev/null
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          for apk in output/splits/*.apk; do
+            "$BUILD_TOOLS/apksigner" sign \
+              --key output/YT-PULSE-20.05.46.pk8 \
+              --cert output/YT-PULSE-20.05.46.der \
+              --out "$apk.signed" "$apk"
+            mv "$apk.signed" "$apk"
+            "$BUILD_TOOLS/apksigner" verify --verbose "$apk"
+          done
+          (cd output/splits && zip -q -j ../YT-PULSE-20.05.46-resigned.apks *.apk)
+          mv output/YT-PULSE-20.05.46-resigned.apks output/YT-PULSE-20.05.46.apks
+
       - name: Verify patched output
         run: |
           test -s output/YT-PULSE-20.05.46.apks
