@@ -1,13 +1,12 @@
-group = "app.revanced"
+group = "com.ytpulse"
 
 patches {
     about {
-        name = "ReVanced Patches template"
-        description = "Patches template for ReVanced"
-        source = "git@github.com:revanced/revanced-patches-template.git"
-        author = "ReVanced"
-        contact = "contact@revanced.app"
-        website = "https://revanced.app"
+        name = "YT PULSE Patches"
+        description = "Custom ReVanced patches for the YT PULSE project."
+        source = "https://github.com/hevesitibor93-gif/YT-PULSE-PATCHES"
+        author = "YT PULSE"
+        website = "https://github.com/hevesitibor93-gif/YT-PULSE"
         license = "GNU General Public License v3.0"
     }
 }
