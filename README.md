@@ -7,12 +7,13 @@ This repository follows the official ReVanced Patches Gradle template and is bui
 ## Current status
 
 - [x] ReVanced patch project scaffold
-- [x] Initial no-op patch for the YouTube package
+- [x] Android launcher label patch (YT PULSE)
+- [ ] Custom launcher icon and in-app branding
 - [ ] YouTube player/audio integration
 - [ ] PULSE Engine integration
 - [ ] Playback and background-control patches
 
-The initial patch is a build-test scaffold only. It does not modify YouTube playback, audio, ads, or user-interface behavior.
+The branding patch changes only the Android application label. It deliberately keeps the original YouTube package name, so Google sign-in and app identity are not changed by this patch. It currently declares compatibility with YouTube 20.05.46.
 
 ## Build
 
