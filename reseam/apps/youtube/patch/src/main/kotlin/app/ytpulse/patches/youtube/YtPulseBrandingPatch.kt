@@ -26,9 +26,10 @@ val ytPulseBrandingPatch = patch("YT PULSE app name") {
             manifest.component(componentName).edit {
                 root["package"] = PULSE_PACKAGE
 
-                val application = findByTag("application").firstOrNull()
-                    ?: error("No application element found in component '$componentName'.")
-                application["android:label"] = PULSE_LABEL
+                // Some configuration splits have no application element.
+                findByTag("application").firstOrNull()?.let { application ->
+                    application["android:label"] = PULSE_LABEL
+                }
 
                 // Rewrite only package-bearing manifest attributes. Class names are
                 // deliberately left untouched because the original DEX classes remain.
