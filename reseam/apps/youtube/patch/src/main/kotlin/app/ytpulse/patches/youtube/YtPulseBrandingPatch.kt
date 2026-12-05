@@ -12,8 +12,8 @@ private const val PULSE_LABEL = "YT PULSE"
  * The package and resource-table package are updated for every APK component
  * so split APK sets remain internally consistent.
  */
-val ytPulseBrandingPatch = patch("YT PULSE app name") {
-    description("Changes the YouTube app label and package name to YT PULSE.")
+val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
+    description(YoutubePatchStrings.ytPulseAppNameDescription)
     compatibleWith(ORIGINAL_PACKAGE)
 
     execute {
