@@ -111,16 +111,12 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.utils.settings.settingsPatch.rvxSettingsLabel=YT PULSE" \
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.appIcon=original" \
-            --key output/YT-PULSE-20.05.46.pk8 \
-            --cert output/YT-PULSE-20.05.46.der \
             --output output/YT-PULSE-20.05.46.apks
 
       - name: Verify patched output and every APK signature
         run: |
           set -euo pipefail
           test -s output/YT-PULSE-20.05.46.apks
-          test -s output/YT-PULSE-20.05.46.pk8
-          test -s output/YT-PULSE-20.05.46.der
           unzip -t output/YT-PULSE-20.05.46.apks
           mkdir -p output/verify
           unzip -o output/YT-PULSE-20.05.46.apks -d output/verify >/dev/null
