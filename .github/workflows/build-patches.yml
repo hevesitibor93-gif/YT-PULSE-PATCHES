@@ -55,8 +55,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
           AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
           test -x "$AAPT"
-          mkdir -p fixture
-          mkdir -p fixture
+          mkdir -p fixture/classes fixture/dex
           cat > fixture/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -68,6 +67,14 @@ jobs:
           </manifest>
           EOF
           "$AAPT" package -f -M fixture/AndroidManifest.xml -I "$SDK_ROOT/platforms/android-35/android.jar" -F fixture.apk
+          cat > fixture/Fixture.java <<'EOF'
+          public final class Fixture {
+              public static void main(String[] args) {}
+          }
+          EOF
+          javac --release 8 -d fixture/classes fixture/Fixture.java
+          "$SDK_ROOT/build-tools/35.0.0/d8" --min-api 28 --output fixture/dex fixture/classes/Fixture.class
+          zip -j fixture.apk fixture/dex/classes.dex
           RVP=$(find patches/build/libs -maxdepth 1 -name '*.rvp' -print -quit)
           java -jar revanced-cli.jar patch -bp "$RVP" --exclusive -e "YT PULSE app name" -o fixture-patched.apk fixture.apk
           "$AAPT" dump badging fixture-patched.apk | tee fixture-patched-badging.txt
