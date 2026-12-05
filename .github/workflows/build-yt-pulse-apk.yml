@@ -1,6 +1,11 @@
 name: Build YT PULSE APK test
 
 on:
+  push:
+    branches:
+      - reseam-port
+    paths:
+      - ".github/workflows/build-yt-pulse-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -17,12 +22,6 @@ jobs:
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.8.0"
 
