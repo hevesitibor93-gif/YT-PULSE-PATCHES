@@ -50,7 +50,7 @@ jobs:
             find /usr/local/lib/android/sdk -maxdepth 5 -type f -name sdkmanager -print || true
             exit 1
           fi
-          chmod +x "$SDKMANAGER"
+          test -x "$SDKMANAGER"
           "$SDKMANAGER" --version
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
           AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
