@@ -20,7 +20,7 @@ val ytPulseBrandingPatch = resourcePatch(
     name = "YT PULSE app name",
     description = "Changes the Android app label to YT PULSE.",
 ) {
-    compatibleWith("com.google.android.youtube"("20.05.46"))
+    compatibleWith("com.google.android.youtube"("20.40.45"))
 
     execute {
         val manifestFile: File = get("AndroidManifest.xml")
