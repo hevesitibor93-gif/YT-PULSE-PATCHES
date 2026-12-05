@@ -59,7 +59,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
           AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
           test -x "$AAPT"
-          mkdir -p fixture/classes fixture/dex
+          mkdir -p fixture/classes fixture/dex fixture/res/values
           cat > fixture/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -70,7 +70,13 @@ jobs:
               <application android:label="Fixture YouTube" android:hasCode="false" />
           </manifest>
           EOF
-          "$AAPT" package -f -M fixture/AndroidManifest.xml -I "$SDK_ROOT/platforms/android-35/android.jar" -F fixture.apk
+          cat > fixture/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="fixture_name">Fixture YouTube</string>
+          </resources>
+          EOF
+          "$AAPT" package -f -M fixture/AndroidManifest.xml -S fixture/res -I "$SDK_ROOT/platforms/android-35/android.jar" -F fixture.apk
           cat > fixture/Fixture.java <<'EOF'
           public final class Fixture {
               public static void main(String[] args) {}
