@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yt_pulse_app_name">YT PULSE app name</string>
+    <string name="yt_pulse_app_name_description">Changes the YouTube app label and package name to YT PULSE.</string>
+</resources>
