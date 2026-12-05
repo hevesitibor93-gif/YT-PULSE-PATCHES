@@ -3,14 +3,11 @@ package app.ytpulse.patches.youtube
 import app.reseam.patch.patch
 
 private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
-private const val PULSE_PACKAGE = "com.ytpulse.youtube"
 private const val PULSE_LABEL = "YT PULSE"
 
 /**
- * Renames the app package and launcher label.
- *
- * The package and resource-table package are updated for every APK component
- * so split APK sets remain internally consistent.
+ * Adds the YT PULSE launcher label without replacing RVX's package-cloning
+ * logic. GmsCore support remains responsible for the cloned package name.
  */
 val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
     description(YoutubePatchStrings.ytPulseAppNameDescription)
@@ -22,55 +19,20 @@ val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
             error("The YouTube APK did not expose any manifest components.")
         }
 
+        var updated = 0
         for (componentName in componentNames) {
             manifest.component(componentName).edit {
-                root["package"] = PULSE_PACKAGE
-
-                // Some configuration splits have no application element.
                 findByTag("application").firstOrNull()?.let { application ->
                     application["android:label"] = PULSE_LABEL
-                }
-
-                // Rewrite only package-bearing manifest attributes. Class names are
-                // deliberately left untouched because the original DEX classes remain.
-                val packageAttributes = listOf(
-                    "android:authorities",
-                    "android:permission",
-                    "android:readPermission",
-                    "android:writePermission",
-                    "android:taskAffinity",
-                    "android:process",
-                )
-                val relevantTags = listOf(
-                    "application",
-                    "provider",
-                    "activity",
-                    "activity-alias",
-                    "service",
-                    "receiver",
-                    "permission",
-                    "permission-group",
-                    "permission-tree",
-                    "uses-permission",
-                    "uses-permission-sdk-23",
-                )
-
-                for (tag in relevantTags) {
-                    for (element in findByTag(tag)) {
-                        for (attribute in packageAttributes) {
-                            val value = element[attribute]
-                            if (value != null && value.contains(ORIGINAL_PACKAGE)) {
-                                element[attribute] = value.replace(ORIGINAL_PACKAGE, PULSE_PACKAGE)
-                            }
-                        }
-                    }
+                    updated++
                 }
             }
-
-            // Android's resource-name lookups use this package as well.
-            resources.component(componentName).setPackageName(PULSE_PACKAGE)
         }
 
-        log.info("Updated package, label, manifest package references, and resource package across ${componentNames.size} APK component(s).")
+        if (updated == 0) {
+            error("No application manifest element was found for the YT PULSE label.")
+        }
+
+        log.info("Applied YT PULSE launcher label to $updated APK component(s); package cloning is left to RVX GmsCore support.")
     }
 }
