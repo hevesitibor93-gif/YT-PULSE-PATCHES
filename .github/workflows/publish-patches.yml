@@ -1,0 +1,44 @@
+name: Publish YT PULSE patch source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build patch bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: ./gradlew :patches:buildAndroid --no-daemon -PgithubPackagesUsername="$GITHUB_ACTOR" -PgithubPackagesPassword="$GITHUB_TOKEN"
+
+      - name: Prepare release asset
+        run: |
+          mkdir -p dist
+          cp patches/build/libs/*.rvp dist/yt-pulse-patches-v1.0.5.rvp
+          test -s dist/yt-pulse-patches-v1.0.5.rvp
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.0.5 dist/yt-pulse-patches-v1.0.5.rvp \
+            --title "YT PULSE Patches v1.0.5" \
+            --notes "Custom ReVanced patch bundle for YouTube 20.40.45."
