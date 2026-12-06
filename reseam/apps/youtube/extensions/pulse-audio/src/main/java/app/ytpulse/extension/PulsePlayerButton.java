@@ -68,7 +68,7 @@ public final class PulsePlayerButton extends ImageView {
             paint.setStyle(Paint.Style.FILL);
             float[] heights = {7f, 12f, 16f, 12f, 7f};
             for (int i = 0; i < heights.length; i++) {
-                float x = 5.7f + i * 3.05f;
+                float x = 4.75f + i * 3.05f;
                 float h = heights[i];
                 canvas.drawRoundRect(x, 12f - h / 2f, x + 2.3f, 12f + h / 2f,
                     1.1f, 1.1f, paint);
