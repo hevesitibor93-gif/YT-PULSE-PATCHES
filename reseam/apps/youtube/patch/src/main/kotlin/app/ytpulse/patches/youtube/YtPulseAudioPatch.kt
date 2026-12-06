@@ -30,6 +30,19 @@ val ytPulseSettingsHost = settingsHost("youtube") {
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
         ),
+        section(
+            PulseStrings.equalizer,
+            PulseSettings.eq31,
+            PulseSettings.eq63,
+            PulseSettings.eq125,
+            PulseSettings.eq250,
+            PulseSettings.eq500,
+            PulseSettings.eq1k,
+            PulseSettings.eq2k,
+            PulseSettings.eq4k,
+            PulseSettings.eq8k,
+            PulseSettings.eq16k,
+        ),
     )
 
     install {
@@ -103,6 +116,8 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                     this["android:paddingBottom"] = "12.0dip"
                     this["android:layout_width"] = "48.0dip"
                     this["android:layout_height"] = "48.0dip"
+                    this["android:translationY"] = "24.0dip"
+                    this["android:layout_marginStart"] = "4.0dip"
                     this["android:src"] = "@drawable/yt_outline_gear_white_24"
                     this["android:background"] = "@drawable/revanced_overlay_button_background"
                     this["android:scaleType"] = "center"
