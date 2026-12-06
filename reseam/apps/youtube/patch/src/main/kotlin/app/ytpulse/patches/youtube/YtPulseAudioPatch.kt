@@ -8,7 +8,9 @@ import app.reseam.patch.patch
 import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
+import app.reseam.patch.settings.stored
 import app.ytpulse.extension.bindings.PulseAudioSession
+import app.ytpulse.extension.PulseEqualizerDialog
 import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
 
@@ -18,6 +20,20 @@ private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
 val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
     dependsOn(settingsPatch)
+    layout(
+        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb),
+        section(PulseStrings.equalizer, PulseSettings.equalizerControl),
+        stored(PulseSettings.eq31),
+        stored(PulseSettings.eq63),
+        stored(PulseSettings.eq125),
+        stored(PulseSettings.eq250),
+        stored(PulseSettings.eq500),
+        stored(PulseSettings.eq1k),
+        stored(PulseSettings.eq2k),
+        stored(PulseSettings.eq4k),
+        stored(PulseSettings.eq8k),
+        stored(PulseSettings.eq16k),
+    )
     install {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
         resources.addFile(
@@ -92,22 +108,13 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
         ),
-        section(
-            PulseStrings.equalizer,
-            PulseSettings.eq31,
-            PulseSettings.eq63,
-            PulseSettings.eq125,
-            PulseSettings.eq250,
-            PulseSettings.eq500,
-            PulseSettings.eq1k,
-            PulseSettings.eq2k,
-            PulseSettings.eq4k,
-            PulseSettings.eq8k,
-            PulseSettings.eq16k,
-        ),
     )
 
     execute {
+        onAction(PulseSettings.equalizerControl) {
+            PulseEqualizerDialog.show(activity)
+        }
+
         audioTrackSessionIdPoint.captureAs("audioSessionId").after {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
