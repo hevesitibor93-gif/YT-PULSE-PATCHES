@@ -3,6 +3,8 @@ package app.ytpulse.patches.youtube
 import app.morphe.patches.shared.morpheOrderPatch
 import app.morphe.patches.youtube.feed.components.feedComponentsPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.utils.mainactivity.mainActivityResolvePatch
+import app.morphe.patches.shared.mainactivity.onCreateMethod
 import app.morphe.patches.youtube.utils.litho.lithoFilterPatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.reseam.patch.after
@@ -39,6 +41,7 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
         videoInformationPatch,
         feedComponentsPatch,
         lithoFilterPatch,
+        mainActivityResolvePatch,
     )
 
     execute {
@@ -46,11 +49,9 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
             call(PulseSmartRecommendations.onVideoTime, param(0))
         }
 
-        // Register with the exact Kotlin property exposed by Anddea's Litho patch.
-        // Reflection avoids a cross-module visibility mismatch in the bundled patch artifact.
-        val lithoPatchApi = Class.forName("app.morphe.patches.shared.litho.LithoFilterPatchKt")
-        @Suppress("UNCHECKED_CAST")
-        val registerFilter = lithoPatchApi.getMethod("getAddLithoFilter").invoke(null) as (String) -> Unit
-        registerFilter("Lapp/ytpulse/extension/PulseSmartRecommendationsFilter;")
+        // Install before YouTube builds the first Home Litho feed components.
+        onCreateMethod.after {
+            call(PulseSmartRecommendations.installFilter)
+        }
     }
 }
