@@ -102,14 +102,14 @@ public final class PulseAudioSession {
 
             if (bassBoost != null) {
                 bassBoost.setEnabled(true);
-                float bassDb = PulseSettings.bassGainDb.getValue().floatValue();
+                float bassDb = Math.max(0f, Math.min(6f, PulseSettings.bassGainDb.getValue().floatValue()));
                 short strength = (short) Math.max(0, Math.min(1000, Math.round(bassDb / 12f * 1000f)));
                 bassBoost.setStrength(strength);
             }
 
             if (loudnessEnhancer != null) {
                 loudnessEnhancer.setEnabled(true);
-                float gainDb = PulseSettings.outputGainDb.getValue().floatValue();
+                float gainDb = Math.max(-3f, Math.min(4f, PulseSettings.outputGainDb.getValue().floatValue()));
                 int millibels = Math.round(gainDb * 100f);
                 loudnessEnhancer.setTargetGain(millibels);
             }
