@@ -86,20 +86,6 @@ jobs:
           echo "RESEAM_BIN=$RUNNER_TEMP/reseam" >> "$GITHUB_ENV"
           echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
 
-      - name: Load persistent YT PULSE APK signing key
-        env:
-          YT_PULSE_SIGNING_KEY: ${{ secrets.YT_PULSE_SIGNING_KEY }}
-          YT_PULSE_SIGNING_CERT: ${{ secrets.YT_PULSE_SIGNING_CERT }}
-        run: |
-          test -n "$YT_PULSE_SIGNING_KEY" || { echo "Missing GitHub Actions secret YT_PULSE_SIGNING_KEY"; exit 1; }
-          test -n "$YT_PULSE_SIGNING_CERT" || { echo "Missing GitHub Actions secret YT_PULSE_SIGNING_CERT"; exit 1; }
-          printf '%s' "$YT_PULSE_SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/yt-pulse-release.pk8"
-          printf '%s' "$YT_PULSE_SIGNING_CERT" | base64 -d > "$RUNNER_TEMP/yt-pulse-release.der"
-          test -s "$RUNNER_TEMP/yt-pulse-release.pk8"
-          test -s "$RUNNER_TEMP/yt-pulse-release.der"
-          echo "YT_PULSE_APK_KEY=$RUNNER_TEMP/yt-pulse-release.pk8" >> "$GITHUB_ENV"
-          echo "YT_PULSE_APK_CERT=$RUNNER_TEMP/yt-pulse-release.der" >> "$GITHUB_ENV"
-
       - name: Build YT PULSE patch bundle
         run: gradle -p reseam bundle --no-daemon
 
@@ -129,8 +115,6 @@ jobs:
             --trust "$YT_PULSE_PUBLIC_KEY" \
             --preset recommended \
             --abi arm64-v8a \
-            --key "$YT_PULSE_APK_KEY" \
-            --cert "$YT_PULSE_APK_CERT" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.gmsCoreVendorGroupId=app.revanced" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.checkGmsCore=true" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTube=anddea.youtube" \
