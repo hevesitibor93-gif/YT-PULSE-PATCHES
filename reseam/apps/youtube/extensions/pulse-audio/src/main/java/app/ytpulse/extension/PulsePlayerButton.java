@@ -1,60 +1,34 @@
 package app.ytpulse.extension;
 
-import android.view.View;
+import android.content.Context;
+import android.util.AttributeSet;
 import android.widget.ImageView;
 
-import app.reseam.runtime.Export;
 import app.reseam.runtime.Reseam;
 
-/** Small player-overlay shortcut to the PULSE DSP settings. */
-@SuppressWarnings("unused")
-public final class PulsePlayerButton {
-    private static ImageView button;
-    private static View placeholder;
-
-    private PulsePlayerButton() {}
-
-    @Export
-    public static void initializeButton(View controlsView) {
-        try {
-            int buttonId = controlsView.getResources().getIdentifier(
-                "yt_pulse_button", "id", controlsView.getContext().getPackageName()
-            );
-            int placeholderId = controlsView.getResources().getIdentifier(
-                "yt_pulse_button_placeholder", "id", controlsView.getContext().getPackageName()
-            );
-            button = controlsView.findViewById(buttonId);
-            placeholder = controlsView.findViewById(placeholderId);
-            if (button == null) return;
-            button.setOnClickListener(view -> Reseam.openSettings("yt-pulse"));
-            button.setVisibility(View.GONE);
-            if (placeholder != null) placeholder.setVisibility(View.GONE);
-        } catch (Throwable ignored) {
-            button = null;
-            placeholder = null;
-        }
+/**
+ * Small native player-overlay shortcut that opens the YT PULSE settings page.
+ * Inflated directly from YouTube's player controls layout.
+ */
+public final class PulsePlayerButton extends ImageView {
+    public PulsePlayerButton(Context context) {
+        super(context);
+        initialize();
     }
 
-    @Export
-    public static void setVisibility(boolean visible, boolean animated) {
-        updateVisibility(visible);
+    public PulsePlayerButton(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        initialize();
     }
 
-    @Export
-    public static void setVisibilityImmediate(boolean visible) {
-        updateVisibility(visible);
+    public PulsePlayerButton(Context context, AttributeSet attrs, int defStyleAttr) {
+        super(context, attrs, defStyleAttr);
+        initialize();
     }
 
-    @Export
-    public static void setVisibilityNegatedImmediate() {
-        updateVisibility(false);
-    }
-
-    private static void updateVisibility(boolean visible) {
-        if (button == null) return;
-        button.setVisibility(visible ? View.VISIBLE : View.GONE);
-        if (placeholder != null) {
-            placeholder.setVisibility(visible ? View.GONE : View.VISIBLE);
-        }
+    private void initialize() {
+        setClickable(true);
+        setFocusable(true);
+        setOnClickListener(view -> Reseam.openSettings("youtube"));
     }
 }
