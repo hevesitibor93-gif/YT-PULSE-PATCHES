@@ -9,7 +9,7 @@ import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
 import app.ytpulse.extension.bindings.PulseAudioSession
-import app.ytpulse.extension.PulseFlyoutMenu
+import app.ytpulse.extension.bindings.PulseFlyoutMenu
 import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
 
