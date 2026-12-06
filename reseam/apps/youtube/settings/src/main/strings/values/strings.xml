@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pulse_engine">PULSE Engine</string>
+    <string name="engine_enabled">Enable PULSE Engine</string>
+    <string name="engine_enabled_summary">Turns YT PULSE audio processing on or off for active YouTube playback.</string>
+    <string name="output_gain_db">Output gain</string>
+    <string name="output_gain_db_summary">Adjusts playback level in decibels.</string>
+    <string name="bass_gain_db">Bass enhancement</string>
+    <string name="bass_gain_db_summary">Adds low-frequency enhancement to the active audio session.</string>
+    <string name="equalizer">10-band equalizer</string>
+    <string name="eq_31">31.5 Hz</string>
+    <string name="eq_63">63 Hz</string>
+    <string name="eq_125">125 Hz</string>
+    <string name="eq_250">250 Hz</string>
+    <string name="eq_500">500 Hz</string>
+    <string name="eq_1k">1 kHz</string>
+    <string name="eq_2k">2 kHz</string>
+    <string name="eq_4k">4 kHz</string>
+    <string name="eq_8k">8 kHz</string>
+    <string name="eq_16k">16 kHz</string>
+</resources>
