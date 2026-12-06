@@ -115,11 +115,10 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         // Put PULSE beside the native CC button in the upper-right player controls.
         resources.addString("yt_pulse_button_title", "PULSE Equalizer")
         var inserted = false
-        // Search the compiled XML resources by the native CC view ID. YouTube renames
-        // resource file paths in release APKs, so do not depend on a layout filename.
-        for (xmlPath in resources.xmlFilesWith("android:id")) {
-            if (inserted) break
-            resources.editXml(xmlPath) {
+        // YouTube's upper-right player controls are defined in this layout.
+        val playerLayout = "youtube_controls_layout"
+        if (resources.exists("xml", playerLayout)) {
+            resources.editXml("xml", playerLayout) {
                 val candidateTags = listOf("ImageView", "FrameLayout", "LinearLayout", "View")
                 val captionsControl = candidateTags
                     .flatMap { findByTag(it) }
