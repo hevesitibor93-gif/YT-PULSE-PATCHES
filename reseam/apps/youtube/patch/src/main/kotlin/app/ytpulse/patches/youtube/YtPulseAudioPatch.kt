@@ -115,19 +115,19 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
 
         // Put PULSE beside the native CC button in the upper-right player controls.
         resources.addString("yt_pulse_button_title", "PULSE Equalizer")
-        val overlayLayouts = listOf("youtube_controls_overlay", "youtube_controls_layout")
-            .filter { resources.exists("layout", it) }
-
         var inserted = false
-        for (layoutName in overlayLayouts) {
-            resources.editXml("layout", layoutName) {
+        // Search the compiled XML resources by the native CC view ID. YouTube renames
+        // resource file paths in release APKs, so do not depend on a layout filename.
+        for (xmlPath in resources.xmlFilesWith("android:id")) {
+            if (inserted) break
+            resources.editXml(xmlPath) {
                 val candidateTags = listOf("ImageView", "FrameLayout", "LinearLayout", "View")
                 val captionsControl = candidateTags
                     .flatMap { findByTag(it) }
                     .firstOrNull { element ->
                         val viewId = element["android:id"] ?: ""
-                        viewId.contains("subtitle", ignoreCase = true) ||
-                            viewId.contains("caption", ignoreCase = true)
+                        viewId.contains("youtube_controls_overlay_subtitle_button", ignoreCase = true) ||
+                            viewId.contains("player_subtitle_button", ignoreCase = true)
                     }
                 val parent = captionsControl?.parent
                 if (captionsControl != null && parent != null) {
@@ -135,7 +135,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                         this["android:id"] = "@+id/yt_pulse_button"
                         this["android:contentDescription"] = "@string/yt_pulse_button_title"
 
-                        // Match the native CC control's footprint and spacing.
+                        // Match the native CC control's footprint, style and spacing.
                         listOf(
                             "android:layout_width",
                             "android:layout_height",
@@ -157,7 +157,6 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                     inserted = true
                 }
             }
-            if (inserted) break
         }
 
         if (inserted) {
