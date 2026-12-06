@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pulse_engine">PULSE Engine</string>
+    <string name="smart_recommendations">Smart Recommendations</string>
+    <string name="smart_recommendations_enabled">Reduce repeated home recommendations (7 days)</string>
     <string name="engine_enabled">Enable PULSE Engine</string>
     <string name="output_gain_db">Output gain</string>
     <string name="bass_gain_db">Bass enhancement</string>

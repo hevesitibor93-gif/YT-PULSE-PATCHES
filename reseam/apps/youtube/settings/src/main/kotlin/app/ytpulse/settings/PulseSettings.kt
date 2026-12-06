@@ -9,6 +9,7 @@ import app.reseam.patch.settings.toggle
 
 object PulseSettings : SettingsGroup(PulseStrings) {
     val engineEnabled by toggle(default = true, key = "engine_enabled", takesEffect = TakesEffect.IMMEDIATELY)
+    val smartRecommendationsEnabled by toggle(default = true, key = "smart_recommendations_enabled", takesEffect = TakesEffect.IMMEDIATELY)
     val outputGainDb by number(
         default = 0.0,
         key = "output_gain_db",

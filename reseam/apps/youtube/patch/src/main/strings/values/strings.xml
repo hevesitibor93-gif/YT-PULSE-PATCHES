@@ -4,4 +4,6 @@
     <string name="yt_pulse_app_name_description">Sets the launcher label to YT PULSE while preserving RVX package cloning and GmsCore support.</string>
     <string name="yt_pulse_audio_engine">YT PULSE Audio Engine</string>
     <string name="yt_pulse_audio_engine_description">Adds the YT PULSE Control Center and applies its EQ, bass and output controls to YouTube playback.</string>
+    <string name="yt_pulse_smart_recommendations">YT PULSE Smart Recommendations</string>
+    <string name="yt_pulse_smart_recommendations_description">Reduces repeated videos in the YouTube Home feed using local watch-time tracking and a seven-day rest period.</string>
 </resources>

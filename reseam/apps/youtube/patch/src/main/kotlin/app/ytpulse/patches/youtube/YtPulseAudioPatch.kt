@@ -23,6 +23,8 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     layout(
         section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
+        section(PulseStrings.smartRecommendations, PulseSettings.smartRecommendationsEnabled),
+        section(PulseStrings.smartRecommendations, PulseSettings.smartRecommendationsEnabled),
         stored(PulseSettings.eq31),
         stored(PulseSettings.eq63),
         stored(PulseSettings.eq125),

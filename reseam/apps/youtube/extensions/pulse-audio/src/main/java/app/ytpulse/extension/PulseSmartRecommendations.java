@@ -1,0 +1,298 @@
+package app.ytpulse.extension;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+
+import app.reseam.runtime.Export;
+import app.ytpulse.settings.PulseSettings;
+
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Local-only watch tracker and home-feed repetition filter.
+ *
+ * Watched entries are stored in private SharedPreferences. No network calls are made.
+ */
+@Export
+public final class PulseSmartRecommendations {
+    private static final String PREFS_NAME = "yt_pulse_smart_recommendations";
+    private static final String ENTRY_PREFIX = "v_";
+    private static final long REST_PERIOD_MS = 7L * 24L * 60L * 60L * 1000L;
+    private static final long ENTRY_MAX_AGE_MS = 30L * 24L * 60L * 60L * 1000L;
+    private static final int MAX_ENTRIES = 500;
+
+    private static final Pattern VIDEO_ID_PATTERN =
+            Pattern.compile("/vi(?:_webp)?/([A-Za-z0-9_-]{11})/");
+    // A duration badge is required so playlist/mix cards without a video duration fail open.
+    private static final Pattern DURATION_PATTERN =
+            Pattern.compile("(?<![A-Za-z0-9])\\d{1,2}(?:[:.]\\d{2}){1,2}(?![A-Za-z0-9])");
+    private static final Pattern VALID_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{11}$");
+
+    private static String activeVideoId = "";
+    private static long activeVideoDuration;
+    private static long lastPositionMs = -1L;
+    private static long lastTickElapsedMs;
+    private static long accumulatedPlaybackMs;
+    private static boolean savedForCurrentVideo;
+
+    private PulseSmartRecommendations() {}
+
+    /** Called from YouTube's existing video-time update path. */
+    @Export
+    public static synchronized void onVideoTime(long positionMs) {
+        try {
+            if (!isEnabled() || isShortsActive()) {
+                resetTracker();
+                return;
+            }
+
+            String videoId = invokeVideoString("getVideoId");
+            long durationMs = invokeVideoLong("getVideoLength");
+            boolean playing = invokeVideoBoolean("isPlayerPlaying");
+            boolean live = invokeVideoBoolean("getLiveStreamState");
+
+            if (videoId == null || !VALID_ID_PATTERN.matcher(videoId).matches() || live) {
+                resetTracker();
+                return;
+            }
+
+            long now = SystemClock.elapsedRealtime();
+            if (!videoId.equals(activeVideoId)) {
+                activeVideoId = videoId;
+                activeVideoDuration = Math.max(0L, durationMs);
+                lastPositionMs = positionMs;
+                lastTickElapsedMs = now;
+                accumulatedPlaybackMs = 0L;
+                savedForCurrentVideo = false;
+                return;
+            }
+
+            if (durationMs > 0L) activeVideoDuration = durationMs;
+
+            if (!playing) {
+                lastPositionMs = positionMs;
+                lastTickElapsedMs = now;
+                return;
+            }
+
+            if (lastTickElapsedMs > 0L && lastPositionMs >= 0L) {
+                long elapsed = now - lastTickElapsedMs;
+                long positionDelta = positionMs - lastPositionMs;
+
+                // Ignore long gaps (pause/background/resume) and backward seeks.
+                // Convert media-position progress to wall time using playback speed.
+                if (elapsed > 0L && elapsed <= 2500L && positionDelta > 0L) {
+                    double speed = invokeVideoDouble("getPlaybackSpeed");
+                    if (!(speed > 0.0 && speed <= 4.0)) speed = 1.0;
+                    long mediaWallTime = Math.round(positionDelta / speed);
+                    long increment = Math.min(elapsed, mediaWallTime + 150L);
+                    if (increment > 0L && increment <= 2500L) {
+                        accumulatedPlaybackMs += increment;
+                    }
+                }
+            }
+
+            lastPositionMs = positionMs;
+            lastTickElapsedMs = now;
+
+            if (!savedForCurrentVideo && accumulatedPlaybackMs >= requiredWatchTime(activeVideoDuration)) {
+                saveWatched(activeVideoId, accumulatedPlaybackMs, activeVideoDuration);
+                savedForCurrentVideo = true;
+            }
+        } catch (Throwable ignored) {
+            // Fail open: a tracking failure must never interfere with playback.
+        }
+    }
+
+    /** Used by the dedicated Litho filter for full-width home-feed video cards only. */
+    public static boolean shouldHide(String path, byte[] buffer) {
+        try {
+            if (!isEnabled() || path == null || buffer == null
+                    || !path.contains("video_lockup_with_attachment.")) {
+                return false;
+            }
+
+            // Restrict filtering to the actual Home browse page. All unknown pages fail open.
+            if (!"FEwhat_to_watch".equals(invokeRootString("getBrowseId"))
+                    || invokeRootBoolean("isPlayerActive")
+                    || invokeRootBoolean("isSearchBarActive")
+                    || invokeRootBoolean("isShortsActive")) {
+                return false;
+            }
+
+            String raw = new String(buffer, StandardCharsets.ISO_8859_1);
+            // Do not guess at cards that do not expose both a video thumbnail ID and duration.
+            if (!DURATION_PATTERN.matcher(raw).find()
+                    || raw.contains("?list=RD")
+                    || raw.contains("&list=RD")) {
+                return false;
+            }
+
+            Matcher matcher = VIDEO_ID_PATTERN.matcher(raw);
+            while (matcher.find()) {
+                if (isInRestPeriod(matcher.group(1))) return true;
+            }
+        } catch (Throwable ignored) {
+            // Unknown page, malformed protobuf, or unavailable preferences: do not hide.
+        }
+        return false;
+    }
+
+    private static long requiredWatchTime(long durationMs) {
+        if (durationMs <= 0L) return 45_000L;
+        if (durationMs <= 60_000L) return Math.round(durationMs * 0.80d);
+        return Math.min(60_000L, Math.max(15_000L, Math.round(durationMs * 0.30d)));
+    }
+
+    private static boolean isEnabled() {
+        try {
+            return PulseSettings.smartRecommendationsEnabled.getValue();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isShortsActive() {
+        return invokeRootBoolean("isShortsActive");
+    }
+
+    private static void resetTracker() {
+        activeVideoId = "";
+        activeVideoDuration = 0L;
+        lastPositionMs = -1L;
+        lastTickElapsedMs = 0L;
+        accumulatedPlaybackMs = 0L;
+        savedForCurrentVideo = false;
+    }
+
+    private static String invokeVideoString(String name) {
+        Object value = invokeStatic("app.morphe.extension.youtube.shared.VideoInformation", name);
+        return value instanceof String ? (String) value : null;
+    }
+
+    private static long invokeVideoLong(String name) {
+        Object value = invokeStatic("app.morphe.extension.youtube.shared.VideoInformation", name);
+        return value instanceof Number ? ((Number) value).longValue() : 0L;
+    }
+
+    private static double invokeVideoDouble(String name) {
+        Object value = invokeStatic("app.morphe.extension.youtube.shared.VideoInformation", name);
+        return value instanceof Number ? ((Number) value).doubleValue() : 1.0d;
+    }
+
+    private static boolean invokeVideoBoolean(String name) {
+        Object value = invokeStatic("app.morphe.extension.youtube.shared.VideoInformation", name);
+        return Boolean.TRUE.equals(value);
+    }
+
+    private static String invokeRootString(String name) {
+        Object value = invokeStatic("app.morphe.extension.youtube.shared.RootView", name);
+        return value instanceof String ? (String) value : "";
+    }
+
+    private static boolean invokeRootBoolean(String name) {
+        Object value = invokeStatic("app.morphe.extension.youtube.shared.RootView", name);
+        return Boolean.TRUE.equals(value);
+    }
+
+    private static Object invokeStatic(String className, String methodName) {
+        try {
+            Class<?> type = Class.forName(className);
+            Method method = type.getMethod(methodName);
+            return method.invoke(null);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Context appContext() {
+        Object value = invokeStatic("app.morphe.extension.youtube.shared.RootView", "getContext");
+        if (!(value instanceof Context)) return null;
+        Context context = ((Context) value).getApplicationContext();
+        return context != null ? context : (Context) value;
+    }
+
+    private static SharedPreferences preferences() {
+        Context context = appContext();
+        return context == null ? null : context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static boolean isInRestPeriod(String videoId) {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) return false;
+
+        String value = prefs.getString(ENTRY_PREFIX + videoId, null);
+        if (value == null) return false;
+
+        String[] parts = value.split("\\|", -1);
+        if (parts.length != 3) {
+            prefs.edit().remove(ENTRY_PREFIX + videoId).apply();
+            return false;
+        }
+
+        try {
+            long watchedAt = Long.parseLong(parts[0]);
+            long age = System.currentTimeMillis() - watchedAt;
+            if (age < 0L || age >= ENTRY_MAX_AGE_MS) {
+                prefs.edit().remove(ENTRY_PREFIX + videoId).apply();
+                return false;
+            }
+            return age < REST_PERIOD_MS;
+        } catch (NumberFormatException ignored) {
+            prefs.edit().remove(ENTRY_PREFIX + videoId).apply();
+            return false;
+        }
+    }
+
+    private static void saveWatched(String videoId, long watchedMs, long durationMs) {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) return;
+
+        long now = System.currentTimeMillis();
+        String value = now + "|" + watchedMs + "|" + Math.max(0L, durationMs);
+        prefs.edit().putString(ENTRY_PREFIX + videoId, value).apply();
+        pruneEntries(prefs, now);
+    }
+
+    private static void pruneEntries(SharedPreferences prefs, long now) {
+        Map<String, ?> all = prefs.getAll();
+        ArrayList<Map.Entry<String, Long>> entries = new ArrayList<>();
+        SharedPreferences.Editor editor = prefs.edit();
+
+        for (Map.Entry<String, ?> item : all.entrySet()) {
+            if (!item.getKey().startsWith(ENTRY_PREFIX)) continue;
+            if (!(item.getValue() instanceof String)) {
+                editor.remove(item.getKey());
+                continue;
+            }
+
+            String[] parts = ((String) item.getValue()).split("\\|", -1);
+            try {
+                long watchedAt = Long.parseLong(parts[0]);
+                if (parts.length != 3 || watchedAt <= 0L || now - watchedAt >= ENTRY_MAX_AGE_MS) {
+                    editor.remove(item.getKey());
+                } else {
+                    entries.add(new java.util.AbstractMap.SimpleImmutableEntry<>(item.getKey(), watchedAt));
+                }
+            } catch (Exception ignored) {
+                editor.remove(item.getKey());
+            }
+        }
+
+        if (entries.size() > MAX_ENTRIES) {
+            Collections.sort(entries, Comparator.comparingLong(Map.Entry::getValue));
+            int removeCount = entries.size() - MAX_ENTRIES;
+            for (int i = 0; i < removeCount; i++) editor.remove(entries.get(i).getKey());
+        }
+        editor.apply();
+    }
+}
