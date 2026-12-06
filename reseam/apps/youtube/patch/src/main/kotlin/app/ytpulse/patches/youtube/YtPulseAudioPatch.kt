@@ -44,7 +44,6 @@ val ytPulseSettingsHost = settingsHost("youtube") {
                         this["android:key"] = "yt_pulse_control_center"
                         this["android:title"] = "@string/yt_pulse_control_center_title"
                         this["android:icon"] = "@drawable/yt_pulse_control_center_icon"
-                        this["android:iconSpaceReserved"] = "true"
                         appendChild(createElement("intent").apply { opensSettings() })
                     }
                     val first = root.children.firstOrNull()
@@ -150,7 +149,6 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                         }
                         if (this["android:layout_width"] == null) this["android:layout_width"] = "48.0dip"
                         if (this["android:layout_height"] == null) this["android:layout_height"] = "48.0dip"
-                        this["android:gravity"] = "center"
                         this["android:scaleType"] = "centerInside"
                     }
                     parent.insertBefore(button, captionsControl)
