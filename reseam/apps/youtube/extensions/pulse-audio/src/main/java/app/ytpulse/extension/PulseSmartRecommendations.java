@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,6 +44,7 @@ public final class PulseSmartRecommendations {
     private static long lastTickElapsedMs;
     private static long accumulatedPlaybackMs;
     private static boolean savedForCurrentVideo;
+    private static final Map<String, Method> METHOD_CACHE = new ConcurrentHashMap<>();
 
     private PulseSmartRecommendations() {}
 
@@ -217,8 +219,13 @@ public final class PulseSmartRecommendations {
 
     private static Object invokeStatic(String className, String methodName) {
         try {
-            Class<?> type = Class.forName(className);
-            Method method = type.getMethod(methodName);
+            String key = className + "#" + methodName;
+            Method method = METHOD_CACHE.get(key);
+            if (method == null) {
+                Method resolved = Class.forName(className).getMethod(methodName);
+                Method existing = METHOD_CACHE.putIfAbsent(key, resolved);
+                method = existing == null ? resolved : existing;
+            }
             return method.invoke(null);
         } catch (Throwable ignored) {
             return null;
