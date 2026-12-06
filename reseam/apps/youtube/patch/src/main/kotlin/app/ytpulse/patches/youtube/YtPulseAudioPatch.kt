@@ -17,10 +17,25 @@ private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
 /** Reseam settings host for the YT PULSE Control Center. */
 val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
-    // RVX rebuilds/copies the YouTube settings XML. Run it before inserting our entry.
     dependsOn(settingsPatch)
     install {
-        resources.addString("yt_pulse_control_center_title", "YT PULSE Control Center")
+        resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
+        resources.addFile(
+            "drawable",
+            "yt_pulse_control_center_icon",
+            "res/yt_pulse_control_center_icon.xml",
+            """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFB8C0CC"
+        android:pathData="M3,10h2v4H3zM7,6h2v12H7zM11,3h2v18h-2zM15,7h2v10h-2zM19,10h2v4h-2z"/>
+</vector>""".toByteArray(),
+        )
+
         listOf("settings_fragment", "settings_fragment_cairo")
             .filter { resources.exists("xml", it) }
             .forEach { xmlName ->
@@ -28,6 +43,8 @@ val ytPulseSettingsHost = settingsHost("youtube") {
                     val row = createElement("Preference").apply {
                         this["android:key"] = "yt_pulse_control_center"
                         this["android:title"] = "@string/yt_pulse_control_center_title"
+                        this["android:icon"] = "@drawable/yt_pulse_control_center_icon"
+                        this["android:iconSpaceReserved"] = "true"
                         appendChild(createElement("intent").apply { opensSettings() })
                     }
                     val first = root.children.firstOrNull()
@@ -96,38 +113,57 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
 
-        // Add the custom PULSE waveform shortcut immediately before YouTube's captions control.
+        // Put PULSE beside the native CC button in the upper-right player controls.
         resources.addString("yt_pulse_button_title", "PULSE Equalizer")
-        listOf(
-            "youtube_controls_bottom_ui_container",
-            "youtube_video_exploder_controls_bottom_ui_container",
-        ).filter { resources.exists("layout", it) }.forEach { layoutName ->
+        val overlayLayouts = listOf("youtube_controls_overlay", "youtube_controls_layout")
+            .filter { resources.exists("layout", it) }
+
+        var inserted = false
+        for (layoutName in overlayLayouts) {
             resources.editXml("layout", layoutName) {
-                val row = findByTag("LinearLayout").first()
-                val captionsControl = row.children.firstOrNull { child ->
-                    val viewId = child["android:id"] ?: ""
-                    viewId.contains("caption", ignoreCase = true) ||
-                        viewId.contains("subtitle", ignoreCase = true)
-                }
-                val button = createElement("app.ytpulse.extension.PulsePlayerButton").apply {
-                    this["android:id"] = "@+id/yt_pulse_button"
-                    this["android:contentDescription"] = "@string/yt_pulse_button_title"
-                    this["android:layout_width"] = "40.0dip"
-                    this["android:layout_height"] = "40.0dip"
-                    this["android:layout_gravity"] = "center_vertical"
-                    this["android:layout_marginEnd"] = "2.0dip"
-                    this["android:background"] = "@drawable/revanced_overlay_button_background"
-                    this["android:scaleType"] = "center"
-                    this["style"] = "@style/YouTubePlayerButton"
-                }
-                if (captionsControl != null) {
-                    row.insertBefore(button, captionsControl)
-                } else {
-                    // Safe fallback for layouts where the captions view has a different resource ID.
-                    val last = row.children.lastOrNull()
-                    if (last != null) row.insertBefore(button, last) else row.appendChild(button)
+                val candidateTags = listOf("ImageView", "FrameLayout", "LinearLayout", "View")
+                val captionsControl = candidateTags
+                    .flatMap { findByTag(it) }
+                    .firstOrNull { element ->
+                        val viewId = element["android:id"] ?: ""
+                        viewId.contains("subtitle", ignoreCase = true) ||
+                            viewId.contains("caption", ignoreCase = true)
+                    }
+                val parent = captionsControl?.parent
+                if (captionsControl != null && parent != null) {
+                    val button = createElement("app.ytpulse.extension.PulsePlayerButton").apply {
+                        this["android:id"] = "@+id/yt_pulse_button"
+                        this["android:contentDescription"] = "@string/yt_pulse_button_title"
+
+                        // Match the native CC control's footprint and spacing.
+                        listOf(
+                            "android:layout_width",
+                            "android:layout_height",
+                            "android:layout_marginStart",
+                            "android:layout_marginEnd",
+                            "android:layout_gravity",
+                            "android:padding",
+                            "android:background",
+                            "style",
+                        ).forEach { attribute ->
+                            captionsControl[attribute]?.let { this[attribute] = it }
+                        }
+                        if (this["android:layout_width"] == null) this["android:layout_width"] = "48.0dip"
+                        if (this["android:layout_height"] == null) this["android:layout_height"] = "48.0dip"
+                        this["android:gravity"] = "center"
+                        this["android:scaleType"] = "centerInside"
+                    }
+                    parent.insertBefore(button, captionsControl)
+                    inserted = true
                 }
             }
+            if (inserted) break
+        }
+
+        if (inserted) {
+            log.info("Placed the PULSE EQ shortcut beside the upper-right captions control.")
+        } else {
+            log.warn("Could not locate the captions control in the player overlay layouts; no misplaced bottom-row shortcut was added.")
         }
     }
 }
