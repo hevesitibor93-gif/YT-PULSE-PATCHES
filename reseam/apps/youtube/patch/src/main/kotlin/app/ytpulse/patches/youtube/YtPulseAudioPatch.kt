@@ -38,6 +38,26 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
         resources.addFile(
             "drawable",
+            "yt_pulse_launcher",
+            "res/yt_pulse_launcher.xml",
+            """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF050509" android:pathData="M0,0h108v108h-108z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFB51AFF" android:strokeWidth="2.2" android:pathData="M54,5a49,49 0,1 0,0.1 0"/>
+    <path android:fillColor="#FFFF243F" android:pathData="M9,42h5v24h-5zM17,32h5v34h-5zM25,22h5v44h-5zM33,31h5v35h-5z"/>
+    <path android:fillColor="#FFD018FF" android:pathData="M70,31h5v35h-5zM78,22h5v44h-5zM86,32h5v34h-5zM94,42h5v24h-5z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M43,28a5,5 0,0 1,7 -4l29,23a5,5 0,0 1,0 8l-29,23a5,5 0,0 1,-7 -4z"/>
+    <path android:fillColor="#FF151520" android:pathData="M49,37l22,14 -22,17z"/>
+    <path android:fillColor="#FFB8C0CC" android:pathData="M45,82h18v4h-18zM39,89h30v4h-30z"/>
+</vector>""".toByteArray(),
+        )
+        manifest.setAttributeString("application", "android:icon", "@drawable/yt_pulse_launcher")
+        resources.addFile(
+            "drawable",
             "yt_pulse_control_center_icon",
             "res/yt_pulse_control_center_icon.xml",
             """<?xml version="1.0" encoding="utf-8"?>
