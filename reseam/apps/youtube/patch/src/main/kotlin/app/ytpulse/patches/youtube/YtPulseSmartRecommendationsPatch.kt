@@ -23,9 +23,6 @@ private val pulseMainActivityOnCreateFingerprint = method("YT PULSE main activit
     returns("V")
     params("Landroid/os/Bundle;")
     strings("PostCreateCalledKey")
-    custom {
-        info.definingClass.endsWith("Activity;") && info.name == "onCreate"
-    }
 }
 
 private val pulsePlayerTimeUpdateFingerprint = method("YT PULSE player time update") {
