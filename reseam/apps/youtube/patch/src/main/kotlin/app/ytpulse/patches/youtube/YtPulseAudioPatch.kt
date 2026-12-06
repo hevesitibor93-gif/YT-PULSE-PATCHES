@@ -137,7 +137,6 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                     this["android:layout_height"] = "40.0dip"
                     this["android:layout_gravity"] = "center_vertical"
                     this["android:layout_marginEnd"] = "2.0dip"
-                    this["android:src"] = "@drawable/yt_pulse_button"
                     this["android:background"] = "@drawable/revanced_overlay_button_background"
                     this["android:scaleType"] = "center"
                     this["style"] = "@style/YouTubePlayerButton"
