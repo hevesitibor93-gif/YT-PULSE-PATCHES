@@ -6,7 +6,7 @@ import android.content.ContextWrapper;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.widget.ImageView;
@@ -52,7 +52,7 @@ public final class PulsePlayerButton extends ImageView {
 
         @Override
         public void draw(Canvas canvas) {
-            RectF b = getBounds();
+            Rect b = getBounds();
             float size = Math.min(b.width(), b.height());
             float cx = b.centerX();
             float cy = b.centerY();
