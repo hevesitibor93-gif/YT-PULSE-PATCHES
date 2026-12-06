@@ -38,12 +38,6 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
         resources.addFile(
             "drawable",
-            "yt_pulse_launcher",
-            "res/yt_pulse_launcher.png",
-            LauncherIconData.bytes,
-        )
-        resources.addFile(
-            "drawable",
             "yt_pulse_control_center_icon",
             "res/yt_pulse_control_center_icon.xml",
             """<?xml version="1.0" encoding="utf-8"?>
