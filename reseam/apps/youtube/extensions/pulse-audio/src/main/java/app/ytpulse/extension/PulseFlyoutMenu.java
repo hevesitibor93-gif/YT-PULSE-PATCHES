@@ -116,8 +116,8 @@ public final class PulseFlyoutMenu {
     }
 
     private static View createMenuRow(Activity activity, ViewGroup parent, Dialog dialog) {
-        int layout = id(activity, "modern_bottom_sheet_enableable_list_item");
-        if (layout == 0) layout = id(activity, "bottom_sheet_enableable_list_item");
+        int layout = resource(activity, "modern_bottom_sheet_enableable_list_item", "layout");
+        if (layout == 0) layout = resource(activity, "bottom_sheet_enableable_list_item", "layout");
 
         View row;
         try {
@@ -174,7 +174,11 @@ public final class PulseFlyoutMenu {
     }
 
     private static int id(Context context, String name) {
-        return context.getResources().getIdentifier(name, "id", context.getPackageName());
+        return resource(context, name, "id");
+    }
+
+    private static int resource(Context context, String name, String type) {
+        return context.getResources().getIdentifier(name, type, context.getPackageName());
     }
 
     private static int dp(Context context, float value) {
