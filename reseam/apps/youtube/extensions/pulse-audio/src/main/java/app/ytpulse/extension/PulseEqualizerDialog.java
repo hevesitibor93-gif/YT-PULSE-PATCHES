@@ -8,12 +8,14 @@ import android.graphics.Color;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Gravity;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 
 import app.ytpulse.settings.PulseSettings;
 
-/** Native Android ten-band graphic equalizer for YT PULSE. */
+/** Compact single-row ten-band graphic equalizer for the player flyout. */
 public final class PulseEqualizerDialog {
     private PulseEqualizerDialog() {}
 
@@ -22,12 +24,12 @@ public final class PulseEqualizerDialog {
 
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        int padding = dp(activity, 12);
+        int padding = dp(activity, 8);
         content.setPadding(padding, padding, padding, padding);
 
         EqualizerView equalizer = new EqualizerView(activity);
         content.addView(equalizer, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 340)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 190)
         ));
 
         Button reset = new Button(activity);
@@ -42,11 +44,19 @@ public final class PulseEqualizerDialog {
         actions.addView(reset);
         content.addView(actions);
 
-        new AlertDialog.Builder(activity)
+        AlertDialog dialog = new AlertDialog.Builder(activity)
             .setTitle("PULSE 10-band Equalizer")
             .setView(content)
-            .setPositiveButton("Close", (dialog, which) -> dialog.dismiss())
-            .show();
+            .setPositiveButton("Close", (d, which) -> d.dismiss())
+            .create();
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            );
+        }
     }
 
     private static int dp(Activity activity, float value) {
@@ -93,8 +103,8 @@ public final class PulseEqualizerDialog {
         EqualizerView(Activity activity) {
             super(activity);
             density = activity.getResources().getDisplayMetrics().density;
-            setMinimumHeight(dp(activity, 250));
-            setContentDescription("Ten-band graphic equalizer. Drag each vertical slider to adjust its gain.");
+            setMinimumHeight(dp(activity, 180));
+            setContentDescription("Single-row ten-band graphic equalizer. Drag each vertical slider to adjust its gain.");
         }
 
         private float d(float value) { return value * density; }
@@ -103,51 +113,46 @@ public final class PulseEqualizerDialog {
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float left = d(22);
-            float right = getWidth() - d(10);
-            float cell = (right - left) / 5f;
-            float rowHeight = getHeight() / 2f;
+            float right = getWidth() - d(6);
+            float cell = (right - left) / 10f;
+            float top = d(34);
+            float bottom = getHeight() - d(34);
+            float center = (top + bottom) / 2f;
 
-            for (int row = 0; row < 2; row++) {
-                float top = row * rowHeight + d(24);
-                float bottom = (row + 1) * rowHeight - d(26);
-                float center = (top + bottom) / 2f;
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(d(8));
+            paint.setColor(0xFFB8C0CC);
+            canvas.drawText("+12", d(1), top + d(3), paint);
+            canvas.drawText("0", d(8), center + d(3), paint);
+            canvas.drawText("-12", d(1), bottom, paint);
 
-                paint.setTextAlign(Paint.Align.LEFT);
+            for (int i = 0; i < 10; i++) {
+                float x = left + cell * (i + 0.5f);
+                float value = (float) getBand(i);
+                float y = center - (value / 12f) * ((bottom - top) / 2f);
+
+                paint.setStrokeWidth(d(2.5f));
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setColor(0xFF555B66);
+                canvas.drawLine(x, top, x, bottom, paint);
+
+                paint.setStrokeWidth(d(3.5f));
+                paint.setColor(0xFF27C6D9);
+                canvas.drawLine(x, center, x, y, paint);
+
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(Color.WHITE);
+                canvas.drawCircle(x, y, d(5), paint);
+
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(d(7.5f));
+                paint.setColor(Color.WHITE);
+                String valueText = (value > 0 ? "+" : "") + Math.round(value * 10f) / 10f;
+                canvas.drawText(valueText, x, top - d(10), paint);
+
                 paint.setTextSize(d(8));
                 paint.setColor(0xFFB8C0CC);
-                canvas.drawText("+12", d(1), top + d(3), paint);
-                canvas.drawText("0", d(7), center + d(3), paint);
-                canvas.drawText("-12", d(1), bottom, paint);
-
-                for (int column = 0; column < 5; column++) {
-                    int i = row * 5 + column;
-                    float x = left + cell * (column + 0.5f);
-                    float value = (float) getBand(i);
-                    float y = center - (value / 12f) * ((bottom - top) / 2f);
-
-                    paint.setStrokeWidth(d(3));
-                    paint.setStrokeCap(Paint.Cap.ROUND);
-                    paint.setColor(0xFF555B66);
-                    canvas.drawLine(x, top, x, bottom, paint);
-
-                    paint.setStrokeWidth(d(4));
-                    paint.setColor(0xFF27C6D9);
-                    canvas.drawLine(x, center, x, y, paint);
-
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(Color.WHITE);
-                    canvas.drawCircle(x, y, d(6), paint);
-
-                    paint.setTextAlign(Paint.Align.CENTER);
-                    paint.setTextSize(d(9));
-                    paint.setColor(Color.WHITE);
-                    String valueText = (value > 0 ? "+" : "") + Math.round(value * 10f) / 10f;
-                    canvas.drawText(valueText, x, top - d(8), paint);
-
-                    paint.setTextSize(d(10));
-                    paint.setColor(0xFFB8C0CC);
-                    canvas.drawText(LABELS[i], x, (row + 1) * rowHeight - d(8), paint);
-                }
+                canvas.drawText(LABELS[i], x, getHeight() - d(10), paint);
             }
         }
 
@@ -156,14 +161,11 @@ public final class PulseEqualizerDialog {
             if (event.getAction() == MotionEvent.ACTION_DOWN ||
                 event.getAction() == MotionEvent.ACTION_MOVE) {
                 float left = d(22);
-                float right = getWidth() - d(10);
-                float cell = (right - left) / 5f;
-                float rowHeight = getHeight() / 2f;
-                int row = event.getY() < rowHeight ? 0 : 1;
-                float top = row * rowHeight + d(24);
-                float bottom = (row + 1) * rowHeight - d(26);
-                int column = Math.max(0, Math.min(4, (int) ((event.getX() - left) / cell)));
-                int band = row * 5 + column;
+                float right = getWidth() - d(6);
+                float cell = (right - left) / 10f;
+                float top = d(34);
+                float bottom = getHeight() - d(34);
+                int band = Math.max(0, Math.min(9, (int) ((event.getX() - left) / cell)));
                 float clampedY = Math.max(top, Math.min(bottom, event.getY()));
                 float center = (top + bottom) / 2f;
                 double value = ((center - clampedY) / ((bottom - top) / 2f)) * 12.0;
@@ -179,6 +181,7 @@ public final class PulseEqualizerDialog {
             }
             return true;
         }
+
         @Override
         public boolean performClick() {
             super.performClick();
