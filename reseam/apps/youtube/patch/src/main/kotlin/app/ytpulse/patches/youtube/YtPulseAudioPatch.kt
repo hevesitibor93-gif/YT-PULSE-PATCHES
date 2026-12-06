@@ -11,7 +11,6 @@ import app.reseam.patch.redirectTo
 import app.reseam.patch.settings.Reseam
 import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
-import app.reseam.patch.XmlElement
 import app.reseam.patch.settings.opensSettings
 import app.ytpulse.extension.bindings.PulseAudioSession
 import app.ytpulse.settings.PulseSettings
