@@ -1,0 +1,187 @@
+package app.ytpulse.extension;
+
+import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Color;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import app.reseam.runtime.Reseam;
+import app.reseam.runtime.Ui;
+import app.ytpulse.settings.PulseSettings;
+
+/**
+ * Compact ten-band graphic equalizer. Values are written to the existing
+ * PULSE settings, so the active audio-session listener applies them immediately.
+ */
+public final class PulseEqualizerDialog {
+    private PulseEqualizerDialog() {}
+
+    public static void show(Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
+
+        Ui ui = Reseam.bundle("yt-pulse").ui(activity);
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int padding = dp(activity, 12);
+        content.setPadding(padding, padding, padding, padding);
+
+        EqualizerView equalizer = new EqualizerView(activity);
+        content.addView(equalizer, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 280)
+        ));
+
+        TextView reset = ui.button("Reset EQ", view -> {
+            setBand(0, 0); setBand(1, 0); setBand(2, 0); setBand(3, 0); setBand(4, 0);
+            setBand(5, 0); setBand(6, 0); setBand(7, 0); setBand(8, 0); setBand(9, 0);
+            equalizer.invalidate();
+        });
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(android.view.Gravity.END);
+        actions.addView(reset);
+        content.addView(actions);
+
+        ui.dialog()
+            .title("PULSE 10-band Equalizer")
+            .view(content)
+            .dismissAction("Close")
+            .show();
+    }
+
+    private static int dp(Activity activity, float value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    }
+
+    private static double getBand(int index) {
+        switch (index) {
+            case 0: return PulseSettings.eq31.getValue().doubleValue();
+            case 1: return PulseSettings.eq63.getValue().doubleValue();
+            case 2: return PulseSettings.eq125.getValue().doubleValue();
+            case 3: return PulseSettings.eq250.getValue().doubleValue();
+            case 4: return PulseSettings.eq500.getValue().doubleValue();
+            case 5: return PulseSettings.eq1k.getValue().doubleValue();
+            case 6: return PulseSettings.eq2k.getValue().doubleValue();
+            case 7: return PulseSettings.eq4k.getValue().doubleValue();
+            case 8: return PulseSettings.eq8k.getValue().doubleValue();
+            default: return PulseSettings.eq16k.getValue().doubleValue();
+        }
+    }
+
+    private static void setBand(int index, double value) {
+        switch (index) {
+            case 0: PulseSettings.eq31.setValue(value); break;
+            case 1: PulseSettings.eq63.setValue(value); break;
+            case 2: PulseSettings.eq125.setValue(value); break;
+            case 3: PulseSettings.eq250.setValue(value); break;
+            case 4: PulseSettings.eq500.setValue(value); break;
+            case 5: PulseSettings.eq1k.setValue(value); break;
+            case 6: PulseSettings.eq2k.setValue(value); break;
+            case 7: PulseSettings.eq4k.setValue(value); break;
+            case 8: PulseSettings.eq8k.setValue(value); break;
+            default: PulseSettings.eq16k.setValue(value); break;
+        }
+    }
+
+    private static final class EqualizerView extends View {
+        private static final String[] LABELS = {
+            "31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"
+        };
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float density;
+        private int activeBand = -1;
+
+        EqualizerView(Activity activity) {
+            super(activity);
+            density = activity.getResources().getDisplayMetrics().density;
+            setMinimumHeight(dp(activity, 250));
+            setContentDescription("Ten-band graphic equalizer. Drag each vertical slider to adjust its gain.");
+        }
+
+        private float d(float value) { return value * density; }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float left = d(8);
+            float right = getWidth() - d(8);
+            float top = d(38);
+            float bottom = getHeight() - d(42);
+            float center = (top + bottom) / 2f;
+            float cell = (right - left) / 10f;
+
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(d(10));
+            paint.setColor(Color.LTGRAY);
+            canvas.drawText("+12", d(10), top - d(17), paint);
+            canvas.drawText("0", d(10), center + d(4), paint);
+            canvas.drawText("-12", d(10), bottom + d(4), paint);
+
+            for (int i = 0; i < 10; i++) {
+                float x = left + cell * (i + 0.5f);
+                float value = (float) getBand(i);
+                float y = center - (value / 12f) * ((bottom - top) / 2f);
+
+                paint.setStrokeWidth(d(4));
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setColor(0xFF555B66);
+                canvas.drawLine(x, top, x, bottom, paint);
+
+                paint.setStrokeWidth(d(5));
+                paint.setColor(0xFF27C6D9);
+                canvas.drawLine(x, center, x, y, paint);
+
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(Color.WHITE);
+                canvas.drawCircle(x, y, d(7), paint);
+
+                paint.setTextSize(d(9));
+                paint.setColor(Color.WHITE);
+                String valueText = (value > 0 ? "+" : "") + Math.round(value * 10f) / 10f;
+                canvas.drawText(valueText, x, top - d(17), paint);
+
+                paint.setTextSize(d(10));
+                paint.setColor(0xFFB8C0CC);
+                canvas.drawText(LABELS[i], x, getHeight() - d(12), paint);
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            float left = d(8);
+            float right = getWidth() - d(8);
+            float top = d(38);
+            float bottom = getHeight() - d(42);
+            float cell = (right - left) / 10f;
+
+            if (event.getAction() == MotionEvent.ACTION_DOWN ||
+                event.getAction() == MotionEvent.ACTION_MOVE) {
+                int band = Math.max(0, Math.min(9, (int) ((event.getX() - left) / cell)));
+                float clampedY = Math.max(top, Math.min(bottom, event.getY()));
+                float center = (top + bottom) / 2f;
+                double value = ((center - clampedY) / ((bottom - top) / 2f)) * 12.0;
+                value = Math.max(-12.0, Math.min(12.0, Math.round(value * 2.0) / 2.0));
+                activeBand = band;
+                setBand(band, value);
+                invalidate();
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_UP ||
+                event.getAction() == MotionEvent.ACTION_CANCEL) {
+                activeBand = -1;
+                performClick();
+                return true;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
+        }
+    }
+}
