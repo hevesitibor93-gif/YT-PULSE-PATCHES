@@ -1,12 +1,12 @@
 package app.ytpulse.patches.youtube
 
 import app.morphe.patches.shared.morpheOrderPatch
-import app.morphe.patches.shared.mainactivity.onCreateMethod
 import app.morphe.patches.youtube.feed.components.feedComponentsPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.litho.lithoFilterPatch
-import app.morphe.patches.youtube.utils.mainactivity.mainActivityResolvePatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
+import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
+import app.morphe.patches.youtube.utils.proto.hookElement
 import app.reseam.patch.after
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.method
@@ -40,7 +40,7 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
         videoInformationPatch,
         feedComponentsPatch,
         lithoFilterPatch,
-        mainActivityResolvePatch,
+        elementProtoParserHookPatch,
     )
 
     execute {
@@ -48,9 +48,7 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
             call(PulseSmartRecommendations.onVideoTime, param(0))
         }
 
-        // Install before the Home feed builds its first Litho components.
-        onCreateMethod.after {
-            call(PulseSmartRecommendations.installFilter)
-        }
+        // Install during element parsing, before Litho creates and filters the first feed component.
+        hookElement(PulseSmartRecommendations.onElementLoaded)
     }
 }
