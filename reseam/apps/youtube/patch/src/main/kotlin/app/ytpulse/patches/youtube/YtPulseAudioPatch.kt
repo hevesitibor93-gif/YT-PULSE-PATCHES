@@ -1,6 +1,9 @@
 package app.ytpulse.patches.youtube
 
+import app.reseam.patch.Type
 import app.reseam.patch.after
+import app.reseam.patch.klass
+import app.reseam.patch.method
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
 import app.reseam.patch.point
