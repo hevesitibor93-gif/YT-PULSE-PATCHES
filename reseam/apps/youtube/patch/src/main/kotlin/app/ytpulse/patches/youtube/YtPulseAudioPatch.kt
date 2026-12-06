@@ -55,12 +55,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
 }
 
 /** Existing native YouTube flyout lifecycle supplied by Anddea/Morphe. */
-private val downloadActionsExtensionClass = klass("YT PULSE player flyout lifecycle") {
-    strings("QUEUE_PLAY_NEXT")
-}
-
 private val playerFlyoutLifecycleMethod = method("YT PULSE player flyout lifecycle method") {
-    inClass(downloadActionsExtensionClass)
     name("setQueueBottomSheetFlyout")
     params("Landroid/app/Dialog;")
     returns("V")
