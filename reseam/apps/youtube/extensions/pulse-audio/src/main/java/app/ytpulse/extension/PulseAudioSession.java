@@ -7,6 +7,7 @@ import android.media.audiofx.LoudnessEnhancer;
 import app.reseam.runtime.Export;
 import app.reseam.runtime.Reseam;
 import app.reseam.runtime.Settings;
+import app.ytpulse.settings.PulseSettings;
 
 /**
  * Session-bound Android audio effects used by the first live PULSE playback integration.
@@ -14,13 +15,6 @@ import app.reseam.runtime.Settings;
  */
 @SuppressWarnings("unused")
 public final class PulseAudioSession {
-    private static final String KEY_ENABLED = "engine_enabled";
-    private static final String KEY_GAIN = "output_gain_db";
-    private static final String KEY_BASS = "bass_gain_db";
-    private static final String[] EQ_KEYS = {
-        "eq_31", "eq_63", "eq_125", "eq_250", "eq_500",
-        "eq_1k", "eq_2k", "eq_4k", "eq_8k", "eq_16k"
-    };
     private static final int[] EQ_FREQUENCIES = {
         31_500, 63_000, 125_000, 250_000, 500_000,
         1_000_000, 2_000_000, 4_000_000, 8_000_000, 16_000_000
@@ -76,7 +70,7 @@ public final class PulseAudioSession {
 
     private static void applySettings() {
         if (sessionId <= 0 || settings == null) return;
-        final boolean enabled = settings.getBoolean(KEY_ENABLED, true);
+        final boolean enabled = PulseSettings.engineEnabled.getValue();
         if (!enabled) {
             setEnabled(false);
             return;
@@ -99,7 +93,7 @@ public final class PulseAudioSession {
                             nearest = i;
                         }
                     }
-                    float db = (float) settings.getNumber(EQ_KEYS[nearest], 0.0);
+                    float db = getEqGain(nearest);
                     int millibels = Math.round(db * 100f);
                     millibels = Math.max(range[0], Math.min(range[1], millibels));
                     equalizer.setBandLevel(band, (short) millibels);
@@ -108,19 +102,35 @@ public final class PulseAudioSession {
 
             if (bassBoost != null) {
                 bassBoost.setEnabled(true);
-                float bassDb = (float) settings.getNumber(KEY_BASS, 0.0);
+                float bassDb = PulseSettings.bassGainDb.getValue().floatValue();
                 short strength = (short) Math.max(0, Math.min(1000, Math.round(bassDb / 12f * 1000f)));
                 bassBoost.setStrength(strength);
             }
 
             if (loudnessEnhancer != null) {
                 loudnessEnhancer.setEnabled(true);
-                float gainDb = (float) settings.getNumber(KEY_GAIN, 0.0);
+                float gainDb = PulseSettings.outputGainDb.getValue().floatValue();
                 int millibels = Math.round(gainDb * 100f);
                 loudnessEnhancer.setTargetGain(millibels);
             }
         } catch (Throwable ignored) {
             releaseEffects();
+        }
+    }
+
+
+    private static float getEqGain(int index) {
+        switch (index) {
+            case 0: return PulseSettings.eq31.getValue().floatValue();
+            case 1: return PulseSettings.eq63.getValue().floatValue();
+            case 2: return PulseSettings.eq125.getValue().floatValue();
+            case 3: return PulseSettings.eq250.getValue().floatValue();
+            case 4: return PulseSettings.eq500.getValue().floatValue();
+            case 5: return PulseSettings.eq1k.getValue().floatValue();
+            case 6: return PulseSettings.eq2k.getValue().floatValue();
+            case 7: return PulseSettings.eq4k.getValue().floatValue();
+            case 8: return PulseSettings.eq8k.getValue().floatValue();
+            default: return PulseSettings.eq16k.getValue().floatValue();
         }
     }
 
