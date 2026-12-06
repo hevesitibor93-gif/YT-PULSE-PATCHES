@@ -9,6 +9,8 @@ import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
 import app.reseam.patch.after
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
+import app.reseam.patch.dex.methodRef
+import app.reseam.patch.dex.opcode
 import app.reseam.patch.dex.parameterTypes
 import app.reseam.patch.dex.typeRef
 import app.reseam.patch.classTarget
