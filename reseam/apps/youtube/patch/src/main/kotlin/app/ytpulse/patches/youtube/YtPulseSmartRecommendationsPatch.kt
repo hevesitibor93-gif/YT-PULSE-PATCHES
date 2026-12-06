@@ -7,6 +7,7 @@ import app.morphe.patches.youtube.utils.litho.lithoFilterPatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
 import app.reseam.patch.after
+import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.methodRef
@@ -84,7 +85,7 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
         }
 
         // Install after the protobuf element is parsed but before Litho creates its component.
-        pulseNewElementProtoParserFingerprint.after {
+        pulseNewElementProtoParserFingerprint.before {
             call(PulseSmartRecommendations.installFilter)
         }
     }
