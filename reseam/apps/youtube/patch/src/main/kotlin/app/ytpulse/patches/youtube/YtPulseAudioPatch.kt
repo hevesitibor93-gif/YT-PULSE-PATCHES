@@ -72,7 +72,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
 </vector>""".toByteArray(),
         )
 
-        listOf("settings_fragment", "settings_fragment_cairo")
+        listOf("settings_fragment", "settings_fragment_cairo", "settings_fragment_legacy")
             .filter { resources.exists("xml", it) }
             .forEach { xmlName ->
                 resources.editXml("xml", xmlName) {
