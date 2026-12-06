@@ -180,10 +180,8 @@ public final class PulseSmartRecommendations {
             }
 
             String raw = new String(buffer, StandardCharsets.ISO_8859_1);
-            // Do not guess at cards that do not expose both a video thumbnail ID and duration.
-            if (!DURATION_PATTERN.matcher(raw).find()
-                    || raw.contains("?list=RD")
-                    || raw.contains("&list=RD")) {
+            // Mix playlists are explicitly excluded; unknown cards without a video ID fail open.
+            if (raw.contains("?list=RD") || raw.contains("&list=RD")) {
                 return false;
             }
 
