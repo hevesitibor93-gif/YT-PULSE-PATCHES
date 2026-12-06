@@ -117,8 +117,8 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         var inserted = false
         // YouTube's upper-right player controls are defined in this layout.
         val playerLayout = "youtube_controls_layout"
-        if (resources.exists("xml", playerLayout)) {
-            resources.editXml("xml", playerLayout) {
+        if (resources.exists("layout", playerLayout)) {
+            resources.editXml("layout", playerLayout) {
                 val candidateTags = listOf("ImageView", "FrameLayout", "LinearLayout", "View")
                 val captionsControl = candidateTags
                     .flatMap { findByTag(it) }
