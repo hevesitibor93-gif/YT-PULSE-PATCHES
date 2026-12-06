@@ -36,16 +36,11 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     )
     install {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
-        val launcherIconBytes = checkNotNull(
-            Thread.currentThread().contextClassLoader.getResourceAsStream(
-                "youtube/pulsebutton/drawable/yt_pulse_launcher.png"
-            )
-        ) { "YT PULSE launcher PNG was not packaged into the patch bundle." }.use { it.readBytes() }
         resources.addFile(
             "drawable",
             "yt_pulse_launcher",
             "res/yt_pulse_launcher.png",
-            launcherIconBytes,
+            LauncherIconData.bytes,
         )
         resources.addFile(
             "drawable",
