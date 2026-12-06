@@ -16,6 +16,15 @@ val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
     dependsOn(ytPulseSettingsHost)
 
     execute {
+        // Register the PNG in the target APK resource table before the manifest references it.
+        val launcherIconId = resources.addFile(
+            "drawable",
+            "yt_pulse_launcher",
+            "res/yt_pulse_launcher.png",
+            LauncherIconData.bytes,
+        )
+        log.info("Registered YT PULSE neon launcher drawable as resource 0x${launcherIconId.toString(16)}.")
+
         val componentNames = manifest.components()
         if (componentNames.isEmpty()) {
             error("The YouTube APK did not expose any manifest components.")
