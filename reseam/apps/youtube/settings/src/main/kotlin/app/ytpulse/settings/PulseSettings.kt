@@ -1,0 +1,30 @@
+package app.ytpulse.settings
+
+import app.reseam.patch.settings.SettingsGroup
+import app.reseam.patch.settings.Slider
+import app.reseam.patch.settings.number
+import app.reseam.patch.settings.toggle
+
+object PulseSettings : SettingsGroup(PulseStrings) {
+    val engineEnabled by toggle(default = true, key = "engine_enabled")
+    val outputGainDb by number(
+        default = 0.0,
+        key = "output_gain_db",
+        slider = Slider(-6.0, 6.0, 0.5, "dB", dialog = true),
+    )
+    val bassGainDb by number(
+        default = 0.0,
+        key = "bass_gain_db",
+        slider = Slider(0.0, 12.0, 0.5, "dB", dialog = true),
+    )
+    val eq31 by number(default = 0.0, key = "eq_31", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq63 by number(default = 0.0, key = "eq_63", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq125 by number(default = 0.0, key = "eq_125", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq250 by number(default = 0.0, key = "eq_250", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq500 by number(default = 0.0, key = "eq_500", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq1k by number(default = 0.0, key = "eq_1k", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq2k by number(default = 0.0, key = "eq_2k", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq4k by number(default = 0.0, key = "eq_4k", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq8k by number(default = 0.0, key = "eq_8k", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+    val eq16k by number(default = 0.0, key = "eq_16k", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true))
+}
