@@ -161,6 +161,24 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 val alreadyAdded = root.children.any {
                     it["android:id"] == "@+id/yt_pulse_overflow_proxy"
                 }
+                // Keep a dedicated PULSE shortcut beside (not on top of) the native gear.
+                val hasPlayerEq = root.children.any {
+                    it["android:id"] == "@+id/yt_pulse_player_eq_button"
+                }
+                if (hasGear && !hasPlayerEq) {
+                    root.appendChild(createElement("app.ytpulse.extension.PulsePlayerButton").apply {
+                        this["android:id"] = "@+id/yt_pulse_player_eq_button"
+                        this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:layout_height"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:layout_alignTop"] = "@id/player_overflow_button"
+                        this["android:layout_alignBottom"] = "@id/player_overflow_button"
+                        this["android:layout_toStartOf"] = "@id/player_overflow_button"
+                        this["android:layout_marginEnd"] = "16.0dip"
+                        this["android:background"] = "@android:color/transparent"
+                        this["android:contentDescription"] = "PULSE Equalizer"
+                    })
+                }
+
                 if (hasGear && !alreadyAdded) {
                     root.appendChild(createElement("app.ytpulse.extension.PulseOverflowProxy").apply {
                         this["android:id"] = "@+id/yt_pulse_overflow_proxy"
