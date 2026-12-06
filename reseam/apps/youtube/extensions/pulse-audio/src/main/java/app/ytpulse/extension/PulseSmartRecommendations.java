@@ -8,8 +8,10 @@ import app.reseam.runtime.Export;
 import app.ytpulse.settings.PulseSettings;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -45,6 +47,62 @@ public final class PulseSmartRecommendations {
     private static boolean savedForCurrentVideo;
 
     private PulseSmartRecommendations() {}
+
+    private static volatile boolean filterInstalled;
+
+    /**
+     * Installs the dedicated filter into Anddea's already initialized Litho runtime.
+     * Reflection is intentionally fail-open: if an internal RVX member changes, no cards are hidden.
+     */
+    @Export
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static synchronized void installFilter() {
+        if (filterInstalled) return;
+        try {
+            Class<?> lithoPatch = Class.forName(
+                    "app.morphe.extension.shared.patches.components.LithoFilterPatch");
+            Class<?> filterBase = Class.forName(
+                    "app.morphe.extension.shared.patches.components.Filter");
+            Class<?> trieClass = Class.forName(
+                    "app.morphe.extension.shared.utils.StringTrieSearch");
+            Class<?> contentTypeClass = Class.forName(
+                    "app.morphe.extension.shared.patches.components.Filter$FilterContentType");
+
+            Field filtersField = lithoPatch.getDeclaredField("filters");
+            filtersField.setAccessible(true);
+            List<Object> filters = (List<Object>) filtersField.get(null);
+
+            for (Object existing : filters) {
+                if (existing instanceof PulseSmartRecommendationsFilter) {
+                    filterInstalled = true;
+                    return;
+                }
+            }
+
+            Object filter = new PulseSmartRecommendationsFilter();
+
+            Field pathTreeField = lithoPatch.getDeclaredField("pathSearchTree");
+            pathTreeField.setAccessible(true);
+            Object pathTree = pathTreeField.get(null);
+
+            Field callbacksField = filterBase.getDeclaredField("pathCallbacks");
+            callbacksField.setAccessible(true);
+            List<?> callbacks = (List<?>) callbacksField.get(filter);
+
+            Object pathType = Enum.valueOf((Class<? extends Enum>) contentTypeClass, "PATH");
+            Method register = lithoPatch.getDeclaredMethod(
+                    "filterUsingCallbacks", trieClass, filterBase, List.class, contentTypeClass);
+            register.setAccessible(true);
+
+            filters.add(filter);
+            register.invoke(null, pathTree, filter, callbacks, pathType);
+            filterInstalled = true;
+            android.util.Log.i("YTPULSE", "Smart Recommendations Litho filter installed");
+        } catch (Throwable error) {
+            android.util.Log.w("YTPULSE",
+                    "Smart Recommendations filter unavailable; feed left unchanged", error);
+        }
+    }
 
     /** Called from YouTube's existing video-time update path. */
     @Export
@@ -114,6 +172,7 @@ public final class PulseSmartRecommendations {
     }
 
     /** Used by the dedicated Litho filter for full-width home-feed video cards only. */
+    @Export
     public static boolean shouldHide(String path, byte[] buffer) {
         try {
             if (!isEnabled() || path == null || buffer == null

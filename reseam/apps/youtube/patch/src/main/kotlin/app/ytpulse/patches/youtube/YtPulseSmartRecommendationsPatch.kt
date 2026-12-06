@@ -1,9 +1,11 @@
 package app.ytpulse.patches.youtube
 
 import app.morphe.patches.shared.morpheOrderPatch
+import app.morphe.patches.shared.mainactivity.onCreateMethod
 import app.morphe.patches.youtube.feed.components.feedComponentsPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.litho.lithoFilterPatch
+import app.morphe.patches.youtube.utils.mainactivity.mainActivityResolvePatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.reseam.patch.after
 import app.reseam.patch.dex.Opcode
@@ -29,9 +31,6 @@ private val pulsePlayerTimeUpdateConstructor = pulsePlayerTimeUpdateFingerprint.
     .callee()
     .point { invokeDirect { name("<init>") } }
 
-private const val PULSE_SMART_FILTER_DESCRIPTOR =
-    "Lapp/ytpulse/extension/PulseSmartRecommendationsFilter;"
-
 val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRecommendations) {
     description(YoutubePatchStrings.ytPulseSmartRecommendationsDescription)
     compatibleWith("com.google.android.youtube")
@@ -41,6 +40,7 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
         videoInformationPatch,
         feedComponentsPatch,
         lithoFilterPatch,
+        mainActivityResolvePatch,
     )
 
     execute {
@@ -48,10 +48,9 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
             call(PulseSmartRecommendations.onVideoTime, param(0))
         }
 
-        // Register in Anddea's shared Litho filter run-list. The helper is public on the JVM
-        // but Kotlin module-internal to the imported RVX patch module, so call its exact JVM API.
-        val registrar = Class.forName("app.morphe.patches.shared.litho.LithoFilterPatchKt")
-        registrar.getMethod("addLithoFilter", String::class.java)
-            .invoke(null, PULSE_SMART_FILTER_DESCRIPTOR)
+        // Install before the Home feed builds its first Litho components.
+        onCreateMethod.after {
+            call(PulseSmartRecommendations.installFilter)
+        }
     }
 }
