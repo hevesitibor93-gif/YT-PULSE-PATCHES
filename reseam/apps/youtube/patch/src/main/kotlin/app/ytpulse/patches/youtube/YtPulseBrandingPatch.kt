@@ -38,6 +38,13 @@ val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
                     application["android:icon"] = "@drawable/yt_pulse_launcher"
                     updated++
                 }
+                // The launcher activity or activity-alias can override the application icon.
+                findByTag("activity").forEach { activity ->
+                    activity["android:icon"] = "@drawable/yt_pulse_launcher"
+                }
+                findByTag("activity-alias").forEach { alias ->
+                    alias["android:icon"] = "@drawable/yt_pulse_launcher"
+                }
             }
         }
 
