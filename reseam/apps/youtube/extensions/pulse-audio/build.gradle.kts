@@ -1,1 +1,3 @@
-// Configured automatically by the Reseam workspace plugin.
+dependencies {
+    reseamSettings(project(":apps:youtube:settings"))
+}
