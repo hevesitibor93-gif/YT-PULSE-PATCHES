@@ -76,8 +76,8 @@ public final class PulsePlayerButton extends ImageView {
             canvas.restore();
         }
 
-        @Override public int getIntrinsicWidth() { return 32; }
-        @Override public int getIntrinsicHeight() { return 32; }
+        @Override public int getIntrinsicWidth() { return 40; }
+        @Override public int getIntrinsicHeight() { return 40; }
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
         @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); }
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
