@@ -105,8 +105,9 @@ public final class PulseSmartRecommendations {
             lastTickElapsedMs = now;
 
             if (!savedForCurrentVideo && accumulatedPlaybackMs >= requiredWatchTime(activeVideoDuration)) {
-                saveWatched(activeVideoId, accumulatedPlaybackMs, activeVideoDuration);
-                savedForCurrentVideo = true;
+                savedForCurrentVideo = saveWatched(
+                        activeVideoId, accumulatedPlaybackMs, activeVideoDuration
+                );
             }
         } catch (Throwable ignored) {
             // Fail open: a tracking failure must never interfere with playback.
@@ -263,14 +264,15 @@ public final class PulseSmartRecommendations {
         }
     }
 
-    private static void saveWatched(String videoId, long watchedMs, long durationMs) {
+    private static boolean saveWatched(String videoId, long watchedMs, long durationMs) {
         SharedPreferences prefs = preferences();
-        if (prefs == null) return;
+        if (prefs == null) return false;
 
         long now = System.currentTimeMillis();
         String value = now + "|" + watchedMs + "|" + Math.max(0L, durationMs);
         prefs.edit().putString(ENTRY_PREFIX + videoId, value).apply();
         pruneEntries(prefs, now);
+        return true;
     }
 
     private static void pruneEntries(SharedPreferences prefs, long now) {
