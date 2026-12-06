@@ -11,13 +11,13 @@ object PulseSettings : SettingsGroup(PulseStrings) {
     val outputGainDb by number(
         default = 0.0,
         key = "output_gain_db",
-        slider = Slider(-3.0, 7.0, 0.5, "dB", dialog = true),
+        slider = Slider(-3.0, 4.0, 0.5, "dB", dialog = false),
         takesEffect = TakesEffect.IMMEDIATELY,
     )
     val bassGainDb by number(
         default = 0.0,
         key = "bass_gain_db",
-        slider = Slider(0.0, 12.0, 0.5, "dB", dialog = true),
+        slider = Slider(0.0, 6.0, 0.5, "dB", dialog = false),
         takesEffect = TakesEffect.IMMEDIATELY,
     )
     val eq31 by number(default = 0.0, key = "eq_31", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = false), takesEffect = TakesEffect.IMMEDIATELY)
