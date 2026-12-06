@@ -8,6 +8,10 @@ import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.utils.proto.hookElement
 import app.reseam.patch.after
+import app.reseam.patch.dex.Opcode
+import app.reseam.patch.dex.opcode
+import app.reseam.patch.method
+import app.reseam.patch.point
 import app.reseam.patch.patch
 import app.ytpulse.extension.bindings.PulseSmartRecommendations
 
