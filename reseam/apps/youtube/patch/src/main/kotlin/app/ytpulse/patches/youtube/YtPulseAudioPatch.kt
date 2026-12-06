@@ -168,12 +168,12 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 if (hasGear && !hasPlayerEq) {
                     root.appendChild(createElement("app.ytpulse.extension.PulsePlayerButton").apply {
                         this["android:id"] = "@+id/yt_pulse_player_eq_button"
-                        this["android:layout_width"] = "52.0dip"
-                        this["android:layout_height"] = "52.0dip"
+                        this["android:layout_width"] = "65.0dip"
+                        this["android:layout_height"] = "65.0dip"
                         this["android:layout_alignTop"] = "@id/player_overflow_button"
                         this["android:layout_alignBottom"] = "@id/player_overflow_button"
                         this["android:layout_toStartOf"] = "@id/player_overflow_button"
-                        this["android:layout_marginEnd"] = "24.0dip"
+                        this["android:layout_marginEnd"] = "36.0dip"
                         this["android:background"] = "@android:color/transparent"
                         this["android:contentDescription"] = "PULSE Equalizer"
                     })
