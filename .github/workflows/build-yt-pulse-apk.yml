@@ -144,7 +144,6 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.patchAllManifest=true" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.settings.settingsPatch.rvxSettingsLabel=YT PULSE" \
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
-            --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.appIcon=original" \
             --output output/YT-PULSE-20.05.46.apk
 
       - name: Sign APK with persistent YT PULSE release key
