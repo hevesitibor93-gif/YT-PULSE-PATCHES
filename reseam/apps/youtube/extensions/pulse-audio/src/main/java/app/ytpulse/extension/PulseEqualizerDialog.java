@@ -1,29 +1,25 @@
 package app.ytpulse.extension;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Color;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Gravity;
+import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
-import app.reseam.runtime.Reseam;
-import app.reseam.runtime.Ui;
 import app.ytpulse.settings.PulseSettings;
 
-/**
- * Compact ten-band graphic equalizer. Values are written to the existing
- * PULSE settings, so the active audio-session listener applies them immediately.
- */
+/** Native Android ten-band graphic equalizer for YT PULSE. */
 public final class PulseEqualizerDialog {
     private PulseEqualizerDialog() {}
 
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
 
-        Ui ui = Reseam.bundle("yt-pulse").ui(activity);
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         int padding = dp(activity, 12);
@@ -34,21 +30,22 @@ public final class PulseEqualizerDialog {
             LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 280)
         ));
 
-        TextView reset = ui.button("Reset EQ", view -> {
-            setBand(0, 0); setBand(1, 0); setBand(2, 0); setBand(3, 0); setBand(4, 0);
-            setBand(5, 0); setBand(6, 0); setBand(7, 0); setBand(8, 0); setBand(9, 0);
+        Button reset = new Button(activity);
+        reset.setText("Reset EQ");
+        reset.setOnClickListener(view -> {
+            for (int i = 0; i < 10; i++) setBand(i, 0.0);
             equalizer.invalidate();
         });
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(android.view.Gravity.END);
+        actions.setGravity(Gravity.END);
         actions.addView(reset);
         content.addView(actions);
 
-        ui.dialog()
-            .title("PULSE 10-band Equalizer")
-            .view(content)
-            .dismissAction("Close")
+        new AlertDialog.Builder(activity)
+            .setTitle("PULSE 10-band Equalizer")
+            .setView(content)
+            .setPositiveButton("Close", (dialog, which) -> dialog.dismiss())
             .show();
     }
 
@@ -92,7 +89,6 @@ public final class PulseEqualizerDialog {
         };
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float density;
-        private int activeBand = -1;
 
         EqualizerView(Activity activity) {
             super(activity);
@@ -164,14 +160,12 @@ public final class PulseEqualizerDialog {
                 float center = (top + bottom) / 2f;
                 double value = ((center - clampedY) / ((bottom - top) / 2f)) * 12.0;
                 value = Math.max(-12.0, Math.min(12.0, Math.round(value * 2.0) / 2.0));
-                activeBand = band;
                 setBand(band, value);
                 invalidate();
                 return true;
             }
             if (event.getAction() == MotionEvent.ACTION_UP ||
                 event.getAction() == MotionEvent.ACTION_CANCEL) {
-                activeBand = -1;
                 performClick();
                 return true;
             }
