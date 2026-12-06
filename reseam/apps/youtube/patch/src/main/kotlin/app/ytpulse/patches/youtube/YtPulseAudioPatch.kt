@@ -100,41 +100,37 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             PulseAudioSession.onAudioSessionId(capture("audioSessionId"))
         }
 
-        // Add a native, clickable shortcut to the existing RVX overlay row.
-        resources.addString("yt_pulse_button_title", "PULSE DSP")
+        // Add the custom PULSE waveform shortcut immediately before YouTube's captions control.
+        resources.addString("yt_pulse_button_title", "PULSE Equalizer")
         listOf(
             "youtube_controls_bottom_ui_container",
             "youtube_video_exploder_controls_bottom_ui_container",
         ).filter { resources.exists("layout", it) }.forEach { layoutName ->
             resources.editXml("layout", layoutName) {
                 val row = findByTag("LinearLayout").first()
-                val first = row.children.firstOrNull()
+                val captionsControl = row.children.firstOrNull { child ->
+                    val viewId = child["android:id"] ?: ""
+                    viewId.contains("caption", ignoreCase = true) ||
+                        viewId.contains("subtitle", ignoreCase = true)
+                }
                 val button = createElement("app.ytpulse.extension.PulsePlayerButton").apply {
                     this["android:id"] = "@+id/yt_pulse_button"
                     this["android:contentDescription"] = "@string/yt_pulse_button_title"
-                    this["android:paddingTop"] = "12.0dip"
-                    this["android:paddingBottom"] = "12.0dip"
-                    this["android:layout_width"] = "48.0dip"
-                    this["android:layout_height"] = "48.0dip"
-                    this["android:translationY"] = "24.0dip"
-                    this["android:layout_marginStart"] = "4.0dip"
-                    this["android:src"] = "@drawable/yt_outline_gear_white_24"
+                    this["android:layout_width"] = "40.0dip"
+                    this["android:layout_height"] = "40.0dip"
+                    this["android:layout_gravity"] = "center_vertical"
+                    this["android:layout_marginEnd"] = "2.0dip"
+                    this["android:src"] = "@drawable/yt_pulse_button"
                     this["android:background"] = "@drawable/revanced_overlay_button_background"
                     this["android:scaleType"] = "center"
                     this["style"] = "@style/YouTubePlayerButton"
                 }
-                val placeholder = createElement("View").apply {
-                    this["android:id"] = "@+id/yt_pulse_button_placeholder"
-                    this["android:visibility"] = "gone"
-                    this["android:layout_width"] = "48.0dip"
-                    this["android:layout_height"] = "48.0dip"
-                }
-                if (first != null) {
-                    row.insertBefore(button, first)
-                    row.insertBefore(placeholder, first)
+                if (captionsControl != null) {
+                    row.insertBefore(button, captionsControl)
                 } else {
-                    row.appendChild(button)
-                    row.appendChild(placeholder)
+                    // Safe fallback for layouts where the captions view has a different resource ID.
+                    val last = row.children.lastOrNull()
+                    if (last != null) row.insertBefore(button, last) else row.appendChild(button)
                 }
             }
         }
