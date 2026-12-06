@@ -121,7 +121,7 @@ public final class PulseSmartRecommendations {
     public static boolean shouldHide(String path, byte[] buffer) {
         try {
             if (!isEnabled() || path == null || buffer == null
-                    || !path.startsWith("video_lockup_with_attachment")) {
+                    || !path.contains("video_lockup_with_attachment.")) {
                 return false;
             }
 
