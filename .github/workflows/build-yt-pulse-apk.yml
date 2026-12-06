@@ -125,7 +125,35 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.appIcon=original" \
             --output output/YT-PULSE-20.05.46.apk
 
-      - name: Verify patched output and every APK signature
+      - name: Sign APK with persistent YT PULSE release key
+        env:
+          AURIX_KEYSTORE_BASE64: ${{ secrets.AURIX_KEYSTORE_BASE64 }}
+          AURIX_KEYSTORE_PASSWORD: ${{ secrets.AURIX_KEYSTORE_PASSWORD }}
+          AURIX_KEY_ALIAS: ${{ secrets.AURIX_KEY_ALIAS }}
+          AURIX_KEY_PASSWORD: ${{ secrets.AURIX_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$AURIX_KEYSTORE_BASE64"
+          test -n "$AURIX_KEYSTORE_PASSWORD"
+          test -n "$AURIX_KEY_ALIAS"
+          test -n "$AURIX_KEY_PASSWORD"
+          KEYSTORE="$RUNNER_TEMP/yt-pulse-release.jks"
+          printf '%s' "$AURIX_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          test -s "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$AURIX_KEYSTORE_PASSWORD" -alias "$AURIX_KEY_ALIAS" >/dev/null
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-pass env:AURIX_KEYSTORE_PASSWORD \
+            --ks-key-alias "$AURIX_KEY_ALIAS" \
+            --key-pass env:AURIX_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/YT-PULSE-20.05.46-signed.apk" \
+            output/YT-PULSE-20.05.46.apk
+          mv "$RUNNER_TEMP/YT-PULSE-20.05.46-signed.apk" output/YT-PULSE-20.05.46.apk
+          rm -f "$KEYSTORE"
+
+      - name: Verify patched output and persistent APK signature
         run: |
           set -euo pipefail
           test -s output/YT-PULSE-20.05.46.apk
