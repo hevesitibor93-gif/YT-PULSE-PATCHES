@@ -1,14 +1,9 @@
 package app.ytpulse.patches.youtube
 
-import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.dex.Opcode
-import app.reseam.patch.klass
-import app.reseam.patch.method
 import app.reseam.patch.patch
 import app.reseam.patch.point
-import app.reseam.patch.redirectTo
-import app.reseam.patch.settings.Reseam
 import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
@@ -59,18 +54,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
                 }
             }
 
-        // AndroidX Preference launches intent rows through Context.startActivity.
-        // Route only marked Reseam settings intents to the in-app settings runtime.
-        preferencePerformClick.point { invokeVirtual { name("startActivity") } }
-            .redirectTo(Reseam.startActivity)
     }
-}
-
-private val preferencePerformClick = method("YT PULSE preferencePerformClick") {
-    inClass(klass("androidx.preference.Preference"))
-    params()
-    returns(Type.Void)
-    calls { owner("android.content.Context"); name("startActivity") }
 }
 
 /** Media3 DefaultAudioSink: obtains the session ID of the active AudioTrack. */
