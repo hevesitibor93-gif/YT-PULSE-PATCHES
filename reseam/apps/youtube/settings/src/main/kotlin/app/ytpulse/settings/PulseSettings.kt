@@ -11,7 +11,7 @@ object PulseSettings : SettingsGroup(PulseStrings) {
     val outputGainDb by number(
         default = 0.0,
         key = "output_gain_db",
-        slider = Slider(-6.0, 6.0, 0.5, "dB", dialog = true),
+        slider = Slider(-3.0, 7.0, 0.5, "dB", dialog = true),
         takesEffect = TakesEffect.IMMEDIATELY,
     )
     val bassGainDb by number(
