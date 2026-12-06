@@ -46,6 +46,17 @@ jobs:
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
 
+      - name: Render detailed neon launcher artwork
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          ICON_DIR="reseam/apps/youtube/patch/src/main/resources/youtube/pulsebutton/drawable"
+          test -s "$ICON_DIR/yt_pulse_launcher.svg"
+          rsvg-convert -w 512 -h 512 "$ICON_DIR/yt_pulse_launcher.svg" -o "$ICON_DIR/yt_pulse_launcher.png"
+          file "$ICON_DIR/yt_pulse_launcher.png"
+          test "$(stat -c%s "$ICON_DIR/yt_pulse_launcher.png")" -gt 10000
+
       - name: Download verified YouTube 20.05.46 ARM64 source artifact
         uses: actions/download-artifact@v4
         with:
