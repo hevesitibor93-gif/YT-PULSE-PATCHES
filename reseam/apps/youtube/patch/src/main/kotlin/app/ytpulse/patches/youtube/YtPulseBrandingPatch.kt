@@ -6,12 +6,14 @@ private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
 private const val PULSE_LABEL = "YT PULSE"
 
 /**
- * Sets the YT PULSE launcher label and the actual launcher artwork.
+ * Sets the YT PULSE launcher label and actual launcher artwork.
+ * The settings host installs the drawable before this manifest edit runs.
  * GmsCore support remains responsible for the cloned package name.
  */
 val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
     description(YoutubePatchStrings.ytPulseAppNameDescription)
     compatibleWith(ORIGINAL_PACKAGE)
+    dependsOn(ytPulseSettingsHost)
 
     execute {
         val componentNames = manifest.components()
@@ -34,6 +36,6 @@ val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
             error("No application manifest element was found for the YT PULSE label and icon.")
         }
 
-        log.info("Applied YT PULSE launcher label and custom neon icon to $updated APK component(s); package cloning is left to RVX GmsCore support.")
+        log.info("Applied YT PULSE launcher label and custom neon icon to $updated APK component(s); drawable is provided by ytPulseSettingsHost.")
     }
 }
