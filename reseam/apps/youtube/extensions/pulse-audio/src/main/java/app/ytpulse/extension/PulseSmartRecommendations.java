@@ -104,13 +104,6 @@ public final class PulseSmartRecommendations {
         }
     }
 
-    /** Install the Litho filter during the first parsed feed element, before its component is created. */
-    @Export
-    public static byte[] onElementLoaded(byte[] bytes) {
-        installFilter();
-        return bytes;
-    }
-
     /** Called from YouTube's existing video-time update path. */
     @Export
     public static synchronized void onVideoTime(long positionMs) {
