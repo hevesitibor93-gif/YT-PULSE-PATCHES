@@ -1,6 +1,5 @@
 package app.ytpulse.patches.youtube
 
-import app.morphe.patches.shared.litho.addLithoFilter
 import app.morphe.patches.shared.morpheOrderPatch
 import app.morphe.patches.youtube.feed.components.feedComponentsPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
@@ -49,7 +48,10 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
             call(PulseSmartRecommendations.onVideoTime, param(0))
         }
 
-        // Register with the same Litho bridge used by Anddea's feed filters.
-        addLithoFilter(PULSE_SMART_FILTER_DESCRIPTOR)
+        // Register in Anddea's shared Litho filter run-list. The helper is public on the JVM
+        // but Kotlin module-internal to the imported RVX patch module, so call its exact JVM API.
+        val registrar = Class.forName("app.morphe.patches.shared.litho.LithoFilterPatchKt")
+        registrar.getMethod("addLithoFilter", String::class.java)
+            .invoke(null, PULSE_SMART_FILTER_DESCRIPTOR)
     }
 }
