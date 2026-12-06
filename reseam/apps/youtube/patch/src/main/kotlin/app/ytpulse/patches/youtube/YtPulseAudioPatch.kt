@@ -100,8 +100,8 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
 }
 
 /** Connects the PULSE audio-effects engine to every newly created player session. */
-val ytPulseAudioPatch = patch("YT PULSE Audio Engine") {
-    description("Adds the YT PULSE Control Center and applies its EQ, bass and output controls to YouTube playback.")
+val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
+    description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
     dependsOn(ytPulseSettingsHost)
 
