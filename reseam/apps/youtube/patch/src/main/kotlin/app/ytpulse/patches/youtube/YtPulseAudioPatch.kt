@@ -145,8 +145,12 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         var proxyCount = 0
         playerLayouts.filter { resources.exists("layout", it) }.forEach { layoutName ->
             resources.editXml("layout", layoutName) {
+                // Resource IDs can be emitted as numeric references in release APKs.
+                // Identify the native gear by its unique gear drawable instead of its ID text.
                 val hasGear = root.children.any {
-                    it["android:id"] == "@id/player_overflow_button"
+                    it.tag.endsWith("TouchImageView") &&
+                        (it["android:src"]?.contains("gear_white_24") == true ||
+                         it["android:contentDescription"]?.contains("accessibility_overflow") == true)
                 }
                 val alreadyAdded = root.children.any {
                     it["android:id"] == "@+id/yt_pulse_overflow_proxy"
