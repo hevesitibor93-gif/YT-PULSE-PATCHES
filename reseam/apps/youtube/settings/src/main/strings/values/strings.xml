@@ -7,7 +7,8 @@
     <string name="output_gain_db_summary">Adjusts playback level in decibels.</string>
     <string name="bass_gain_db">Bass enhancement</string>
     <string name="bass_gain_db_summary">Adds low-frequency enhancement to the active audio session.</string>
-    <string name="equalizer">10-band equalizer</string>
+    <string name="equalizer">PULSE Equalizer</string>
+    <string name="equalizer_control">Open single-row 10-band EQ</string>
     <string name="eq31">31.5 Hz</string>
     <string name="eq63">63 Hz</string>
     <string name="eq125">125 Hz</string>
