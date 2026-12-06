@@ -9,7 +9,6 @@ import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
 import app.ytpulse.extension.bindings.PulseAudioSession
-import app.ytpulse.extension.bindings.PulseFlyoutMenu
 import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
 
@@ -54,25 +53,6 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     }
 }
 
-/** Existing native YouTube flyout lifecycle supplied by Anddea/Morphe. */
-private val playerFlyoutLifecycleMethod = method("YT PULSE player flyout lifecycle method") {
-    calls {
-        owner("Lapp/morphe/extension/youtube/patches/general/DownloadActionsPatch;")
-        name("setQueueBottomSheetFlyout")
-        params("Landroid/app/Dialog;")
-        returns("V")
-    }
-}
-
-private val playerFlyoutAttachPoint = playerFlyoutLifecycleMethod.point {
-    invokeStatic {
-        owner("Lapp/morphe/extension/youtube/patches/general/DownloadActionsPatch;")
-        name("setQueueBottomSheetFlyout")
-        params("Landroid/app/Dialog;")
-        returns("V")
-    }
-}
-
 /** Media3 DefaultAudioSink: obtains the session ID of the active AudioTrack. */
 private val audioTrackReleaseThreadClass = klass("YT PULSE AudioTrack release thread") {
     strings("ExoPlayer:AudioTrackReleaseThread")
@@ -99,7 +79,7 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
     then { opcode(Opcode.MOVE_RESULT) }
 }
 
-/** Connects the PULSE audio-effects engine and player shortcut to YouTube. */
+/** Connects the PULSE audio-effects engine and native player settings flyout. */
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
@@ -132,10 +112,41 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
 
-        // Add PULSE as a row inside the existing native player settings flyout.
-        playerFlyoutAttachPoint.after {
-            call(PulseFlyoutMenu.attachToCurrentFlyout)
+        // Keep YouTube's original gear button and forward its tap before adding the PULSE row.
+        val playerLayouts = listOf(
+            "youtube_controls_layout",
+            "youtube_cf_minimal_impact_controls_layout",
+            "youtube_cf_navigation_improvement_controls_layout",
+            "youtube_portrait_fullscreen_only_controls_layout",
+        )
+        var proxyCount = 0
+        playerLayouts.filter { resources.exists("layout", it) }.forEach { layoutName ->
+            resources.editXml("layout", layoutName) {
+                val hasGear = root.children.any {
+                    it["android:id"] == "@id/player_overflow_button"
+                }
+                val alreadyAdded = root.children.any {
+                    it["android:id"] == "@+id/yt_pulse_overflow_proxy"
+                }
+                if (hasGear && !alreadyAdded) {
+                    root.appendChild(createElement("app.ytpulse.extension.PulseOverflowProxy").apply {
+                        this["android:id"] = "@+id/yt_pulse_overflow_proxy"
+                        this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:layout_height"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:layout_alignTop"] = "@id/player_overflow_button"
+                        this["android:layout_alignBottom"] = "@id/player_overflow_button"
+                        this["android:layout_alignStart"] = "@id/player_overflow_button"
+                        this["android:layout_alignEnd"] = "@id/player_overflow_button"
+                        this["android:background"] = "@android:color/transparent"
+                        this["android:clickable"] = "true"
+                        this["android:focusable"] = "false"
+                        this["android:importantForAccessibility"] = "no"
+                    })
+                    proxyCount++
+                }
+            }
         }
+        log.info("Added transparent PULSE tap proxy over the native YouTube player settings gear in $proxyCount layout(s).")
 
     }
 }
