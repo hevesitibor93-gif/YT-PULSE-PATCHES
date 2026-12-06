@@ -2,4 +2,6 @@
 <resources>
     <string name="yt_pulse_app_name">YT PULSE app name</string>
     <string name="yt_pulse_app_name_description">Sets the launcher label to YT PULSE while preserving RVX package cloning and GmsCore support.</string>
+    <string name="yt_pulse_audio_engine">YT PULSE Audio Engine</string>
+    <string name="yt_pulse_audio_engine_description">Adds the YT PULSE Control Center and applies its EQ, bass and output controls to YouTube playback.</string>
 </resources>
