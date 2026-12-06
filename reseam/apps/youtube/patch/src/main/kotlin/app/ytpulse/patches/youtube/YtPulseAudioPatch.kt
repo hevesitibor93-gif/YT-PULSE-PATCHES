@@ -2,15 +2,9 @@ package app.ytpulse.patches.youtube
 
 import app.morphe.patches.youtube.player.overlaybuttons.overlayButtonsPatch
 import app.morphe.patches.youtube.utils.settings.settingsPatch
-import app.reseam.patch.Type
 import app.reseam.patch.after
-import app.reseam.patch.klass
-import app.reseam.patch.method
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
-import app.reseam.patch.point
-import app.reseam.patch.redirectTo
-import app.reseam.patch.settings.Reseam
 import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
@@ -19,18 +13,6 @@ import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
 
 private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
-
-/** Redirects the marked AndroidX Preference intent into the YT PULSE settings host. */
-private val pulsePreferencePerformClick = method("YT PULSE preference click") {
-    inClass(klass("androidx.preference.Preference"))
-    params()
-    returns(Type.Void)
-    calls {
-        owner("android.content.Context")
-        name("startActivity")
-    }
-}
-
 
 /** Reseam settings host for the YT PULSE Control Center. */
 val ytPulseSettingsHost = settingsHost("youtube") {
@@ -110,9 +92,6 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     )
 
     execute {
-        pulsePreferencePerformClick.point {
-            invokeVirtual { name("startActivity") }
-        }.redirectTo(Reseam.startActivity)
         audioTrackSessionIdPoint.captureAs("audioSessionId").after {
             PulseAudioSession.onAudioSessionId(capture("audioSessionId"))
         }
