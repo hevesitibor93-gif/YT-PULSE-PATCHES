@@ -1,6 +1,5 @@
 package app.ytpulse.patches.youtube
 
-import app.morphe.patches.youtube.player.overlaybuttons.overlayButtonsPatch
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.reseam.patch.*
 import app.reseam.patch.dex.Opcode
@@ -83,7 +82,7 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
-    dependsOn(ytPulseSettingsHost, overlayButtonsPatch)
+    dependsOn(ytPulseSettingsHost)
     settings(
         ytPulseSettingsHost,
         section(
@@ -112,37 +111,6 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
 
-        // The CC control is inflated from youtube_controls_overlay_subtitle_button.xml.
-        // Anchor our shortcut to its stable ID in the parent RelativeLayout.
-        resources.addString("yt_pulse_button_title", "PULSE Equalizer")
-        var inserted = false
-        val playerLayout = "youtube_controls_layout"
-        if (resources.exists("layout", playerLayout)) {
-            resources.editXml("layout", playerLayout) {
-                val button = createElement("app.ytpulse.extension.PulsePlayerButton").apply {
-                    this["android:id"] = "@+id/yt_pulse_button"
-                    this["android:contentDescription"] = "@string/yt_pulse_button_title"
-                    this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
-                    this["android:layout_height"] = "@dimen/controls_overlay_action_button_size"
-                    this["android:layout_marginTop"] = "2.0dip"
-                    this["android:layout_marginEnd"] = "0.0dip"
-                    this["android:layout_alignParentTop"] = "true"
-                    this["android:layout_alignWithParentIfMissing"] = "true"
-                    this["android:layout_toStartOf"] = "@id/player_subtitle_button"
-                    this["android:paddingStart"] = "7.0dip"
-                    this["android:paddingEnd"] = "7.0dip"
-                    this["android:scaleType"] = "centerInside"
-                    this["style"] = "@style/YouTubePlayerButton"
-                }
-                root.appendChild(button)
-                inserted = true
-            }
-        }
 
-        if (inserted) {
-            log.info("Placed the PULSE EQ shortcut immediately left of the dynamically inflated captions control.")
-        } else {
-            log.warn("Could not find youtube_controls_layout; PULSE player shortcut was not inserted.")
-        }
     }
 }
