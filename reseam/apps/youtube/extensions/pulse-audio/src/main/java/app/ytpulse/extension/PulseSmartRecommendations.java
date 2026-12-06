@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -35,9 +34,6 @@ public final class PulseSmartRecommendations {
 
     private static final Pattern VIDEO_ID_PATTERN =
             Pattern.compile("/vi(?:_webp)?/([A-Za-z0-9_-]{11})/");
-    // A duration badge is required so playlist/mix cards without a video duration fail open.
-    private static final Pattern DURATION_PATTERN =
-            Pattern.compile("(?<![A-Za-z0-9])\\d{1,2}(?:[:.]\\d{2}){1,2}(?![A-Za-z0-9])");
     private static final Pattern VALID_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{11}$");
 
     private static String activeVideoId = "";
