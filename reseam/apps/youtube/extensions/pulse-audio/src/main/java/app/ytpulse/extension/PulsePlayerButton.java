@@ -54,30 +54,30 @@ public final class PulsePlayerButton extends ImageView {
         public void draw(Canvas canvas) {
             Rect b = getBounds();
             float size = Math.min(b.width(), b.height());
-            float cx = b.centerX();
-            float cy = b.centerY();
-            float scale = size / 40f;
+            float scale = size / 24f;
 
             canvas.save();
-            canvas.translate(cx - 20f * scale, cy - 20f * scale);
+            canvas.translate(b.centerX() - 12f * scale, b.centerY() - 12f * scale);
             canvas.scale(scale, scale);
 
             paint.setColor(Color.WHITE);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.8f);
-            canvas.drawCircle(20f, 20f, 17f, paint);
+            paint.setStrokeWidth(1.5f);
+            canvas.drawCircle(12f, 12f, 10f, paint);
 
             paint.setStyle(Paint.Style.FILL);
-            float[] heights = {7f, 13f, 20f, 14f, 8f};
+            float[] heights = {6f, 10f, 14f, 10f, 6f};
             for (int i = 0; i < heights.length; i++) {
-                float x = 9f + i * 5.5f;
+                float x = 6.1f + i * 2.95f;
                 float h = heights[i];
-                canvas.drawRoundRect(x, 20f - h / 2f, x + 2.5f, 20f + h / 2f,
-                    1.2f, 1.2f, paint);
+                canvas.drawRoundRect(x, 12f - h / 2f, x + 1.8f, 12f + h / 2f,
+                    0.9f, 0.9f, paint);
             }
             canvas.restore();
         }
 
+        @Override public int getIntrinsicWidth() { return 24; }
+        @Override public int getIntrinsicHeight() { return 24; }
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
         @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); }
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
