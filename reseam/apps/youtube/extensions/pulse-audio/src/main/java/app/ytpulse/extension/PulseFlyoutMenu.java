@@ -77,7 +77,7 @@ public final class PulseFlyoutMenu {
                     return true;
                 }
 
-                View row = createMenuRow(activity, menu);
+                View row = createMenuRow(activity, menu, dialog);
                 if (row == null) {
                     remove();
                     return true;
@@ -115,7 +115,7 @@ public final class PulseFlyoutMenu {
         return list instanceof LinearLayout ? (LinearLayout) list : null;
     }
 
-    private static View createMenuRow(Activity activity, ViewGroup parent) {
+    private static View createMenuRow(Activity activity, ViewGroup parent, Dialog dialog) {
         int layout = id(activity, "modern_bottom_sheet_enableable_list_item");
         if (layout == 0) layout = id(activity, "bottom_sheet_enableable_list_item");
 
@@ -165,21 +165,12 @@ public final class PulseFlyoutMenu {
         row.setClickable(true);
         row.setFocusable(true);
         row.setOnClickListener(view -> {
-            Window window = activity.getWindow();
-            View anchor = window == null ? view : window.getDecorView();
-            anchor.post(() -> {
-                if (dialogShowingSafe(activity)) {
-                    // The native flyout is dismissed by its own item click handling.
-                    // Dismiss any visible dialog overlay before opening the PULSE editor.
-                }
-                PulseEqualizerDialog.show(activity);
-            });
+            dialog.dismiss();
+            Window activityWindow = activity.getWindow();
+            View anchor = activityWindow == null ? view : activityWindow.getDecorView();
+            anchor.post(() -> PulseEqualizerDialog.show(activity));
         });
         return row;
-    }
-
-    private static boolean dialogShowingSafe(Activity activity) {
-        return !activity.isFinishing() && !activity.isDestroyed();
     }
 
     private static int id(Context context, String name) {
