@@ -6,8 +6,8 @@ private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
 private const val PULSE_LABEL = "YT PULSE"
 
 /**
- * Adds the YT PULSE launcher label without replacing RVX's package-cloning
- * logic. GmsCore support remains responsible for the cloned package name.
+ * Sets the YT PULSE launcher label and the actual launcher artwork.
+ * GmsCore support remains responsible for the cloned package name.
  */
 val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
     description(YoutubePatchStrings.ytPulseAppNameDescription)
@@ -24,15 +24,16 @@ val ytPulseBrandingPatch = patch(YoutubePatchStrings.ytPulseAppName) {
             manifest.component(componentName).edit {
                 findByTag("application").firstOrNull()?.let { application ->
                     application["android:label"] = PULSE_LABEL
+                    application["android:icon"] = "@drawable/yt_pulse_launcher"
                     updated++
                 }
             }
         }
 
         if (updated == 0) {
-            error("No application manifest element was found for the YT PULSE label.")
+            error("No application manifest element was found for the YT PULSE label and icon.")
         }
 
-        log.info("Applied YT PULSE launcher label to $updated APK component(s); package cloning is left to RVX GmsCore support.")
+        log.info("Applied YT PULSE launcher label and custom neon icon to $updated APK component(s); package cloning is left to RVX GmsCore support.")
     }
 }
