@@ -19,7 +19,7 @@ import app.ytpulse.settings.PulseStrings
 private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
 
 /** Reseam settings host for the YT PULSE Control Center. */
-private val ytPulseSettingsHost = settingsHost("youtube") {
+val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
     settings(
         section(
