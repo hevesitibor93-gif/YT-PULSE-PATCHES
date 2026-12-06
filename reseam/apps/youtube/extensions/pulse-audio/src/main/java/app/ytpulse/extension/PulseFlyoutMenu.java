@@ -17,6 +17,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.reseam.runtime.Export;
+
 import java.lang.reflect.Field;
 
 /**
@@ -29,6 +31,7 @@ public final class PulseFlyoutMenu {
     private PulseFlyoutMenu() {}
 
     /** Called immediately after Morphe attaches the native player flyout dialog. */
+    @Export
     public static void attachToCurrentFlyout() {
         try {
             Class<?> flyoutUtils = Class.forName(
