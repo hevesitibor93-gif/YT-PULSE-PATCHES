@@ -4,6 +4,7 @@ import app.reseam.patch.settings.SettingsGroup
 import app.reseam.patch.settings.Slider
 import app.reseam.patch.settings.TakesEffect
 import app.reseam.patch.settings.number
+import app.reseam.patch.settings.action
 import app.reseam.patch.settings.toggle
 
 object PulseSettings : SettingsGroup(PulseStrings) {
@@ -20,6 +21,7 @@ object PulseSettings : SettingsGroup(PulseStrings) {
         slider = Slider(0.0, 6.0, 0.5, "dB", dialog = false),
         takesEffect = TakesEffect.IMMEDIATELY,
     )
+    val equalizerControl by action(key = "equalizer_control")
     val eq31 by number(default = 0.0, key = "eq_31", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true), takesEffect = TakesEffect.IMMEDIATELY)
     val eq63 by number(default = 0.0, key = "eq_63", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true), takesEffect = TakesEffect.IMMEDIATELY)
     val eq125 by number(default = 0.0, key = "eq_125", slider = Slider(-12.0, 12.0, 0.5, "dB", dialog = true), takesEffect = TakesEffect.IMMEDIATELY)
