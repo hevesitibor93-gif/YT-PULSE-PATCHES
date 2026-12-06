@@ -124,6 +124,7 @@ public final class PulseSmartRecommendations {
 
             // Restrict filtering to the actual Home browse page. All unknown pages fail open.
             if (!"FEwhat_to_watch".equals(invokeRootString("getBrowseId"))
+                    || !isHomeNavigationSelected()
                     || invokeRootBoolean("isPlayerActive")
                     || invokeRootBoolean("isSearchBarActive")
                     || invokeRootBoolean("isShortsActive")) {
@@ -164,6 +165,14 @@ public final class PulseSmartRecommendations {
 
     private static boolean isShortsActive() {
         return invokeRootBoolean("isShortsActive");
+    }
+
+    private static boolean isHomeNavigationSelected() {
+        Object selected = invokeStatic(
+                "app.morphe.extension.youtube.shared.NavigationBar$NavigationButton",
+                "getSelectedNavigationButton"
+        );
+        return selected != null && "HOME".equals(selected.toString());
     }
 
     private static void resetTracker() {
