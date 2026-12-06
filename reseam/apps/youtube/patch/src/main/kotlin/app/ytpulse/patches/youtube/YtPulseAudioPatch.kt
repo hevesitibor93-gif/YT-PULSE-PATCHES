@@ -56,9 +56,12 @@ val ytPulseSettingsHost = settingsHost("youtube") {
 
 /** Existing native YouTube flyout lifecycle supplied by Anddea/Morphe. */
 private val playerFlyoutLifecycleMethod = method("YT PULSE player flyout lifecycle method") {
-    name("setQueueBottomSheetFlyout")
-    params("Landroid/app/Dialog;")
-    returns("V")
+    calls {
+        owner("Lapp/morphe/extension/youtube/patches/utils/FlyoutUtils;")
+        name("setBottomSheetFlyout")
+        params("Landroid/app/Dialog;")
+        returns("V")
+    }
 }
 
 private val playerFlyoutAttachPoint = playerFlyoutLifecycleMethod.point {
