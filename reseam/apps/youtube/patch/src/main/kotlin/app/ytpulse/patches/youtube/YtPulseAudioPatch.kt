@@ -152,13 +152,11 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                     "${it.tag} id=${it["android:id"]} src=${it["android:src"]} desc=${it["android:contentDescription"]}"
                 }
                 log.info("PULSE layout $layoutName root=${root.tag} directChildren=${root.children.size}: $childSummary")
-                // Resource IDs can be emitted as numeric references in release APKs.
-                // Identify the native gear by its player overflow button ID and TouchImageView class.
+                // In YouTube 20.05.46 the compiled player_overflow_button resource
+                // is 0x7f0b0df1. Reseam exposes compiled XML references numerically.
                 val hasGear = root.children.any {
                     it.tag.endsWith("TouchImageView") &&
-                        (it["android:id"]?.contains("player_overflow_button") == true ||
-                         it["android:contentDescription"]?.contains("accessibility_overflow") == true ||
-                         it["android:src"]?.contains("gear_white_24") == true)
+                        it["android:id"]?.endsWith("0x7f0b0df1") == true
                 }
                 val alreadyAdded = root.children.any {
                     it["android:id"] == "@+id/yt_pulse_overflow_proxy"
