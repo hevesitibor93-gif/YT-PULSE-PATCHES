@@ -2,7 +2,7 @@ package app.ytpulse.patches.youtube
 
 import app.morphe.patches.youtube.player.overlaybuttons.overlayButtonsPatch
 import app.morphe.patches.youtube.utils.settings.settingsPatch
-import app.reseam.patch.after
+import app.reseam.patch.*
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
 import app.reseam.patch.settings.section
@@ -54,7 +54,7 @@ private val audioTrackSessionIdMethod = method("YT PULSE AudioTrack session ID")
 }
 
 private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
-    invoke {
+    invokeVirtual {
         owner("Landroid/media/AudioTrack;")
         name("getAudioSessionId")
         params()
@@ -93,7 +93,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
 
     execute {
         audioTrackSessionIdPoint.captureAs("audioSessionId").after {
-            PulseAudioSession.onAudioSessionId(capture("audioSessionId"))
+            call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
 
         // Add the custom PULSE waveform shortcut immediately before YouTube's captions control.
