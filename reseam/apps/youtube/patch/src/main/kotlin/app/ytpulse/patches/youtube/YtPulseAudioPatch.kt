@@ -128,6 +128,17 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
         ),
+        section(PulseStrings.equalizer, PulseSettings.equalizerControl),
+        stored(PulseSettings.eq31),
+        stored(PulseSettings.eq63),
+        stored(PulseSettings.eq125),
+        stored(PulseSettings.eq250),
+        stored(PulseSettings.eq500),
+        stored(PulseSettings.eq1k),
+        stored(PulseSettings.eq2k),
+        stored(PulseSettings.eq4k),
+        stored(PulseSettings.eq8k),
+        stored(PulseSettings.eq16k),
     )
 
     execute {
