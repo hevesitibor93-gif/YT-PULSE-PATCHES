@@ -102,14 +102,14 @@ public final class PulseAudioSession {
 
             if (bassBoost != null) {
                 bassBoost.setEnabled(true);
-                float bassDb = (float) PulseSettings.bassGainDb.getValue();
+                float bassDb = PulseSettings.bassGainDb.getValue().floatValue();
                 short strength = (short) Math.max(0, Math.min(1000, Math.round(bassDb / 12f * 1000f)));
                 bassBoost.setStrength(strength);
             }
 
             if (loudnessEnhancer != null) {
                 loudnessEnhancer.setEnabled(true);
-                float gainDb = (float) PulseSettings.outputGainDb.getValue();
+                float gainDb = PulseSettings.outputGainDb.getValue().floatValue();
                 int millibels = Math.round(gainDb * 100f);
                 loudnessEnhancer.setTargetGain(millibels);
             }
@@ -121,16 +121,16 @@ public final class PulseAudioSession {
 
     private static float getEqGain(int index) {
         switch (index) {
-            case 0: return (float) PulseSettings.eq31.getValue();
-            case 1: return (float) PulseSettings.eq63.getValue();
-            case 2: return (float) PulseSettings.eq125.getValue();
-            case 3: return (float) PulseSettings.eq250.getValue();
-            case 4: return (float) PulseSettings.eq500.getValue();
-            case 5: return (float) PulseSettings.eq1k.getValue();
-            case 6: return (float) PulseSettings.eq2k.getValue();
-            case 7: return (float) PulseSettings.eq4k.getValue();
-            case 8: return (float) PulseSettings.eq8k.getValue();
-            default: return (float) PulseSettings.eq16k.getValue();
+            case 0: return PulseSettings.eq31.getValue().floatValue();
+            case 1: return PulseSettings.eq63.getValue().floatValue();
+            case 2: return PulseSettings.eq125.getValue().floatValue();
+            case 3: return PulseSettings.eq250.getValue().floatValue();
+            case 4: return PulseSettings.eq500.getValue().floatValue();
+            case 5: return PulseSettings.eq1k.getValue().floatValue();
+            case 6: return PulseSettings.eq2k.getValue().floatValue();
+            case 7: return PulseSettings.eq4k.getValue().floatValue();
+            case 8: return PulseSettings.eq8k.getValue().floatValue();
+            default: return PulseSettings.eq16k.getValue().floatValue();
         }
     }
 
