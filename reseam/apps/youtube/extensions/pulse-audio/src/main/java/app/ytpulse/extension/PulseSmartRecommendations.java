@@ -8,8 +8,10 @@ import app.reseam.runtime.Export;
 import app.ytpulse.settings.PulseSettings;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -47,6 +49,49 @@ public final class PulseSmartRecommendations {
     private static final Map<String, Method> METHOD_CACHE = new ConcurrentHashMap<>();
 
     private PulseSmartRecommendations() {}
+
+    private static volatile boolean filterInstalled;
+
+    /**
+     * Registers the filter in the 20.05-20.21 legacy Litho bridge.
+     * The filter is added directly to its live path trie; no existing filter array is modified.
+     */
+    @Export
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static synchronized void installFilter() {
+        if (filterInstalled) return;
+        try {
+            Class<?> lithoPatch = Class.forName(
+                    "app.morphe.extension.shared.patches.components.LegacyLithoFilterPatch");
+            Class<?> filterBase = Class.forName(
+                    "app.morphe.extension.shared.patches.components.Filter");
+            Class<?> trieClass = Class.forName(
+                    "app.morphe.extension.shared.utils.StringTrieSearch");
+            Class<?> contentTypeClass = Class.forName(
+                    "app.morphe.extension.shared.patches.components.Filter$FilterContentType");
+
+            Field pathTreeField = lithoPatch.getDeclaredField("pathSearchTree");
+            pathTreeField.setAccessible(true);
+            Object pathTree = pathTreeField.get(null);
+
+            Field callbacksField = filterBase.getDeclaredField("pathCallbacks");
+            callbacksField.setAccessible(true);
+            Object filter = new PulseSmartRecommendationsFilter();
+            List<?> callbacks = (List<?>) callbacksField.get(filter);
+
+            Object pathType = Enum.valueOf((Class<? extends Enum>) contentTypeClass, "PATH");
+            Method register = lithoPatch.getDeclaredMethod(
+                    "filterUsingCallbacks", trieClass, filterBase, List.class, contentTypeClass);
+            register.setAccessible(true);
+            register.invoke(null, pathTree, filter, callbacks, pathType);
+
+            filterInstalled = true;
+            android.util.Log.i("YTPULSE", "Smart Recommendations Litho filter installed");
+        } catch (Throwable error) {
+            android.util.Log.w("YTPULSE",
+                    "Smart Recommendations filter unavailable; feed left unchanged", error);
+        }
+    }
 
     /** Called from YouTube's existing video-time update path. */
     @Export
