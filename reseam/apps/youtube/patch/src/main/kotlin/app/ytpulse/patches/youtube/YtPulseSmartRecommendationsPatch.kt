@@ -4,9 +4,8 @@ import app.morphe.patches.shared.morpheOrderPatch
 import app.morphe.patches.youtube.feed.components.feedComponentsPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.litho.lithoFilterPatch
+import app.morphe.patches.shared.litho.addLithoFilter
 import app.morphe.patches.youtube.video.information.videoInformationPatch
-import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
-import app.morphe.patches.youtube.utils.proto.hookElement
 import app.reseam.patch.after
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.opcode
@@ -41,7 +40,6 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
         videoInformationPatch,
         feedComponentsPatch,
         lithoFilterPatch,
-        elementProtoParserHookPatch,
     )
 
     execute {
@@ -49,7 +47,7 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
             call(PulseSmartRecommendations.onVideoTime, param(0))
         }
 
-        // Register on Anddea's existing element parser run-list.
-        hookElement(PulseSmartRecommendations.onElementLoaded)
+        // Add the dedicated filter class to Anddea's patched Litho filter array.
+        addLithoFilter("Lapp/ytpulse/extension/PulseSmartRecommendationsFilter;")
     }
 }
