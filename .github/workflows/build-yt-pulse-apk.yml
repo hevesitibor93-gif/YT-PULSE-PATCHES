@@ -184,6 +184,17 @@ jobs:
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" output/signature-verification.txt
           sha256sum output/YT-PULSE-20.05.46.apk
 
+      - name: Verify launcher icon resource is actually assigned in AndroidManifest
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-20.05.46.apk AndroidManifest.xml | tee output/manifest-tree.txt
+          "$BUILD_TOOLS/aapt" dump resources output/YT-PULSE-20.05.46.apk | tee output/resource-dump.txt
+          ICON_ID=$(grep -m1 'android:icon' output/manifest-tree.txt | sed -E 's/.*=@(0x[0-9a-fA-F]+).*/\1/')
+          test -n "$ICON_ID"
+          grep -F "$ICON_ID" output/resource-dump.txt | grep -F 'drawable/yt_pulse_launcher'
+          echo "Verified launcher icon resource: $ICON_ID"
+
       - name: Upload YT PULSE test build
         uses: actions/upload-artifact@v4
         with:
