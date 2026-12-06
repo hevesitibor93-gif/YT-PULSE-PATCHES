@@ -1,6 +1,7 @@
 package app.ytpulse.patches.youtube
 
 import app.morphe.patches.youtube.utils.settings.settingsPatch
+import app.morphe.patches.youtube.general.downloads.downloadActionsPatch
 import app.reseam.patch.*
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
@@ -8,6 +9,7 @@ import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
 import app.ytpulse.extension.bindings.PulseAudioSession
+import app.ytpulse.extension.PulseFlyoutMenu
 import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
 
@@ -52,6 +54,27 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     }
 }
 
+/** Existing native YouTube flyout lifecycle supplied by Anddea/Morphe. */
+private val downloadActionsExtensionClass = klass("YT PULSE player flyout lifecycle") {
+    strings("setQueueBottomSheetFlyout")
+}
+
+private val playerFlyoutLifecycleMethod = method("YT PULSE player flyout lifecycle method") {
+    inClass(downloadActionsExtensionClass)
+    name("setQueueBottomSheetFlyout")
+    params("Landroid/app/Dialog;")
+    returns("V")
+}
+
+private val playerFlyoutAttachPoint = playerFlyoutLifecycleMethod.point {
+    invokeStatic {
+        owner("Lapp/morphe/extension/youtube/patches/utils/FlyoutUtils;")
+        name("setBottomSheetFlyout")
+        params("Landroid/app/Dialog;")
+        returns("V")
+    }
+}
+
 /** Media3 DefaultAudioSink: obtains the session ID of the active AudioTrack. */
 private val audioTrackReleaseThreadClass = klass("YT PULSE AudioTrack release thread") {
     strings("ExoPlayer:AudioTrackReleaseThread")
@@ -82,7 +105,7 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
-    dependsOn(ytPulseSettingsHost)
+    dependsOn(ytPulseSettingsHost, downloadActionsPatch)
     settings(
         ytPulseSettingsHost,
         section(
@@ -111,6 +134,10 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
 
+        // Add PULSE as a row inside the existing native player settings flyout.
+        playerFlyoutAttachPoint.after {
+            call(PulseFlyoutMenu.attachToCurrentFlyout)
+        }
 
     }
 }
