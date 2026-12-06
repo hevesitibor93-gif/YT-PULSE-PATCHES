@@ -143,14 +143,22 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             "youtube_portrait_fullscreen_only_controls_layout",
         )
         var proxyCount = 0
-        playerLayouts.filter { resources.exists("layout", it) }.forEach { layoutName ->
+        playerLayouts.forEach { layoutName ->
+            val exists = resources.exists("layout", layoutName)
+            log.info("PULSE player layout lookup: $layoutName exists=$exists")
+            if (!exists) return@forEach
             resources.editXml("layout", layoutName) {
+                val childSummary = root.children.joinToString(" | ") {
+                    "${it.tag} id=${it["android:id"]} src=${it["android:src"]} desc=${it["android:contentDescription"]}"
+                }
+                log.info("PULSE layout $layoutName root=${root.tag} directChildren=${root.children.size}: $childSummary")
                 // Resource IDs can be emitted as numeric references in release APKs.
-                // Identify the native gear by its unique gear drawable instead of its ID text.
+                // Identify the native gear by its player overflow button ID and TouchImageView class.
                 val hasGear = root.children.any {
                     it.tag.endsWith("TouchImageView") &&
-                        (it["android:src"]?.contains("gear_white_24") == true ||
-                         it["android:contentDescription"]?.contains("accessibility_overflow") == true)
+                        (it["android:id"]?.contains("player_overflow_button") == true ||
+                         it["android:contentDescription"]?.contains("accessibility_overflow") == true ||
+                         it["android:src"]?.contains("gear_white_24") == true)
                 }
                 val alreadyAdded = root.children.any {
                     it["android:id"] == "@+id/yt_pulse_overflow_proxy"
