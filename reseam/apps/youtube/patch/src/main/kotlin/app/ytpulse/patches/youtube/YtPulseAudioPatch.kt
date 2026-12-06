@@ -30,19 +30,6 @@ val ytPulseSettingsHost = settingsHost("youtube") {
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
         ),
-        section(
-            PulseStrings.equalizer,
-            PulseSettings.eq31,
-            PulseSettings.eq63,
-            PulseSettings.eq125,
-            PulseSettings.eq250,
-            PulseSettings.eq500,
-            PulseSettings.eq1k,
-            PulseSettings.eq2k,
-            PulseSettings.eq4k,
-            PulseSettings.eq8k,
-            PulseSettings.eq16k,
-        ),
     )
 
     install {
