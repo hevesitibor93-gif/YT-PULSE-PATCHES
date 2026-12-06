@@ -52,8 +52,9 @@ public final class PulseEqualizerDialog {
         dialog.show();
         Window window = dialog.getWindow();
         if (window != null) {
+            int dialogWidth = activity.getResources().getDisplayMetrics().widthPixels - dp(activity, 24);
             window.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
+                Math.max(dp(activity, 220), dialogWidth),
                 WindowManager.LayoutParams.WRAP_CONTENT
             );
         }
