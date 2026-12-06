@@ -119,7 +119,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         val playerLayout = "youtube_controls_layout"
         if (resources.exists("layout", playerLayout)) {
             resources.editXml("layout", playerLayout) {
-                val candidateTags = listOf("ImageView", "FrameLayout", "LinearLayout", "View")
+                val candidateTags = listOf("ImageButton", "ImageView", "FrameLayout", "LinearLayout", "View")
                 val captionsControl = candidateTags
                     .flatMap { findByTag(it) }
                     .firstOrNull { element ->
@@ -159,7 +159,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         if (inserted) {
             log.info("Placed the PULSE EQ shortcut beside the upper-right captions control.")
         } else {
-            log.warn("Could not locate the captions control in the player overlay layouts; no misplaced bottom-row shortcut was added.")
+            log.warn("Could not locate the captions control in youtube_controls_layout (checked ImageButton, ImageView, FrameLayout, LinearLayout and View); no misplaced shortcut was added.")
         }
     }
 }
