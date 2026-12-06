@@ -8,3 +8,8 @@ reseam {
 }
 
 reseamStrings { objectName = "app.ytpulse.patches.youtube.YoutubePatchStrings" }
+
+dependencies {
+    api(project(":apps:youtube:settings"))
+    reseamExtensions(project(":apps:youtube:extensions:pulse-audio"))
+}
