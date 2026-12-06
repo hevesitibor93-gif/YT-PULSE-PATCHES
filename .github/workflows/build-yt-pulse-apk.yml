@@ -72,6 +72,28 @@ jobs:
           java -jar "$RUNNER_TEMP/APKEditor.jar" m -i input/youtube-20.05.46-arm64.apks -o input/youtube-20.05.46-single.apk
           test -s input/youtube-20.05.46-single.apk
 
+      - name: Decode source player layouts for PULSE button targeting
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f -s input/youtube-20.05.46-single.apk -o "$RUNNER_TEMP/youtube-decoded"
+          mkdir -p output/source-layout-inspection
+          find "$RUNNER_TEMP/youtube-decoded/res" -type f -name '*.xml' \
+            | grep '/layout[^/]*/' \
+            | while read -r file; do
+                if grep -Eqi 'subtitle|caption|controls_overlay|player_controls|overlay_button' "$file"; then
+                  cp "$file" "output/source-layout-inspection/$(basename "$(dirname "$file")")_$(basename "$file")"
+                fi
+              done
+          find output/source-layout-inspection -type f -maxdepth 1 -print
+      - name: Upload source player layout inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-SOURCE-PLAYER-LAYOUTS
+          path: output/source-layout-inspection/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Install Reseam CLI and generate bundle signing key
         id: reseam
         env:
