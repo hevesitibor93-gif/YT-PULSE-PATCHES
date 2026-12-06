@@ -62,16 +62,16 @@ public final class PulsePlayerButton extends ImageView {
 
             paint.setColor(Color.WHITE);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.5f);
-            canvas.drawCircle(12f, 12f, 10f, paint);
+            paint.setStrokeWidth(2.0f);
+            canvas.drawCircle(12f, 12f, 10.5f, paint);
 
             paint.setStyle(Paint.Style.FILL);
-            float[] heights = {6f, 10f, 14f, 10f, 6f};
+            float[] heights = {7f, 12f, 16f, 12f, 7f};
             for (int i = 0; i < heights.length; i++) {
-                float x = 6.1f + i * 2.95f;
+                float x = 5.7f + i * 3.05f;
                 float h = heights[i];
-                canvas.drawRoundRect(x, 12f - h / 2f, x + 1.8f, 12f + h / 2f,
-                    0.9f, 0.9f, paint);
+                canvas.drawRoundRect(x, 12f - h / 2f, x + 2.3f, 12f + h / 2f,
+                    1.1f, 1.1f, paint);
             }
             canvas.restore();
         }
