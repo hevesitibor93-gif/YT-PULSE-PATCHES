@@ -1,5 +1,6 @@
 package app.ytpulse.patches.youtube
 
+import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.klass
@@ -19,6 +20,8 @@ private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
 /** Reseam settings host for the YT PULSE Control Center. */
 val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
+    // RVX rebuilds/copies the YouTube settings XML. Run it before inserting our entry.
+    dependsOn(settingsPatch)
     settings(
         section(
             PulseStrings.pulseEngine,
@@ -56,7 +59,6 @@ val ytPulseSettingsHost = settingsHost("youtube") {
                     if (first != null) root.insertBefore(row, first) else root.appendChild(row)
                 }
             }
-
     }
 }
 
