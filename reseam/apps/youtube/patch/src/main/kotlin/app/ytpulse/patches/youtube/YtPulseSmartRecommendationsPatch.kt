@@ -8,6 +8,7 @@ import app.morphe.patches.shared.mainactivity.onCreateMethod
 import app.morphe.patches.youtube.utils.litho.lithoFilterPatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.reseam.patch.after
+import app.reseam.patch.before
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.opcode
 import app.reseam.patch.method
@@ -50,7 +51,7 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
         }
 
         // Install before YouTube builds the first Home Litho feed components.
-        onCreateMethod.after {
+        onCreateMethod.before {
             call(PulseSmartRecommendations.installFilter)
         }
     }
