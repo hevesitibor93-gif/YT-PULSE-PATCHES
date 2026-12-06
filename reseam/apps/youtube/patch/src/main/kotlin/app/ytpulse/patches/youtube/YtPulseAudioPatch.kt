@@ -107,10 +107,14 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         // Add a small PULSE shortcut to the existing video-player overlay row.
         resources.copyResources("youtube/pulsebutton", "drawable", "yt_pulse_button.xml")
         resources.addString("yt_pulse_button_title", "PULSE DSP")
-        if (resources.exists("layout", "youtube_controls_bottom_ui_container")) {
-            resources.editXml("layout", "youtube_controls_bottom_ui_container") {
+        listOf(
+            "youtube_controls_bottom_ui_container",
+            "youtube_video_exploder_controls_bottom_ui_container",
+        ).filter { resources.exists("layout", it) }.forEach { layoutName ->
+            resources.editXml("layout", layoutName) {
                 val row = findByTag("LinearLayout").first()
-                row.appendChild(createElement("com.google.android.libraries.youtube.common.ui.TouchImageView").apply {
+                val first = row.children.firstOrNull()
+                val button = createElement("com.google.android.libraries.youtube.common.ui.TouchImageView").apply {
                     this["android:id"] = "@+id/yt_pulse_button"
                     this["android:contentDescription"] = "@string/yt_pulse_button_title"
                     this["android:paddingTop"] = "12.0dip"
@@ -121,13 +125,20 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                     this["android:background"] = "@drawable/revanced_overlay_button_background"
                     this["android:scaleType"] = "center"
                     this["style"] = "@style/YouTubePlayerButton"
-                })
-                row.appendChild(createElement("View").apply {
+                }
+                val placeholder = createElement("View").apply {
                     this["android:id"] = "@+id/yt_pulse_button_placeholder"
                     this["android:visibility"] = "gone"
                     this["android:layout_width"] = "48.0dip"
                     this["android:layout_height"] = "48.0dip"
-                })
+                }
+                if (first != null) {
+                    row.insertBefore(button, first)
+                    row.insertBefore(placeholder, first)
+                } else {
+                    row.appendChild(button)
+                    row.appendChild(placeholder)
+                }
             }
         }
 
