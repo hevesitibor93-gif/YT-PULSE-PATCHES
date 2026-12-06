@@ -1,9 +1,6 @@
 package app.ytpulse.patches.youtube
 
-import app.morphe.patches.shared.copyResources
 import app.morphe.patches.youtube.player.overlaybuttons.overlayButtonsPatch
-import app.morphe.patches.youtube.utils.playercontrols.injectControl
-import app.morphe.patches.youtube.utils.playercontrols.playerControlsPatch
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.reseam.patch.Type
 import app.reseam.patch.after
@@ -16,7 +13,6 @@ import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
 import app.ytpulse.extension.bindings.PulseAudioSession
-import app.ytpulse.extension.bindings.PulsePlayerButton
 import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
 
@@ -97,15 +93,14 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
-    dependsOn(ytPulseSettingsHost, overlayButtonsPatch, playerControlsPatch)
+    dependsOn(ytPulseSettingsHost, overlayButtonsPatch)
 
     execute {
         audioTrackSessionIdPoint.captureAs("audioSessionId").after {
             PulseAudioSession.onAudioSessionId(capture("audioSessionId"))
         }
 
-        // Add a small PULSE shortcut to the existing video-player overlay row.
-        resources.copyResources("youtube/pulsebutton", "drawable", "yt_pulse_button.xml")
+        // Add a native, clickable shortcut to the existing RVX overlay row.
         resources.addString("yt_pulse_button_title", "PULSE DSP")
         listOf(
             "youtube_controls_bottom_ui_container",
@@ -114,14 +109,14 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             resources.editXml("layout", layoutName) {
                 val row = findByTag("LinearLayout").first()
                 val first = row.children.firstOrNull()
-                val button = createElement("com.google.android.libraries.youtube.common.ui.TouchImageView").apply {
+                val button = createElement("app.ytpulse.extension.PulsePlayerButton").apply {
                     this["android:id"] = "@+id/yt_pulse_button"
                     this["android:contentDescription"] = "@string/yt_pulse_button_title"
                     this["android:paddingTop"] = "12.0dip"
                     this["android:paddingBottom"] = "12.0dip"
                     this["android:layout_width"] = "48.0dip"
                     this["android:layout_height"] = "48.0dip"
-                    this["android:src"] = "@drawable/yt_pulse_button"
+                    this["android:src"] = "@drawable/yt_outline_gear_white_24"
                     this["android:background"] = "@drawable/revanced_overlay_button_background"
                     this["android:scaleType"] = "center"
                     this["style"] = "@style/YouTubePlayerButton"
@@ -141,13 +136,5 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 }
             }
         }
-
-        injectControl(
-            PulsePlayerButton.initializeButton,
-            PulsePlayerButton.setVisibility,
-            PulsePlayerButton.setVisibilityImmediate,
-            PulsePlayerButton.setVisibilityNegatedImmediate,
-            topControl = false,
-        )
     }
 }
