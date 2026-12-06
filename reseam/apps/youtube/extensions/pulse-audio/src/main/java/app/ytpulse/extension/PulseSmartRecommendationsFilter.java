@@ -8,7 +8,7 @@ import app.reseam.runtime.Export;
 @Export
 public final class PulseSmartRecommendationsFilter extends Filter {
     public PulseSmartRecommendationsFilter() {
-        addPathCallbacks(new StringFilterGroup(null, "video_lockup_with_attachment"));
+        addPathCallbacks(new StringFilterGroup(null, "video_lockup_with_attachment."));
     }
 
     @Override
