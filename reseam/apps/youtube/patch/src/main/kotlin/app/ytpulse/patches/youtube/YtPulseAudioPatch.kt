@@ -55,7 +55,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     <path android:fillColor="#FFB8C0CC" android:pathData="M45,82h18v4h-18zM39,89h30v4h-30z"/>
 </vector>""".toByteArray(),
         )
-        manifest.setAttributeString("application", "icon", "@drawable/yt_pulse_launcher")
+        manifest.setAttributeString("application", "android:icon", "@drawable/yt_pulse_launcher")
         resources.addFile(
             "drawable",
             "yt_pulse_control_center_icon",
