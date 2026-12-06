@@ -29,6 +29,6 @@ public final class PulsePlayerButton extends ImageView {
     private void initialize() {
         setClickable(true);
         setFocusable(true);
-        setOnClickListener(view -> Reseam.openSettings("youtube"));
+        setOnClickListener(view -> Reseam.openSettings("yt-pulse"));
     }
 }
