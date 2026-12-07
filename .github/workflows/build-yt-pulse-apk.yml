@@ -131,9 +131,19 @@ jobs:
             mkdir -p "output/audio-pipeline-smali/$(dirname "$relative")"
             cp "$file" "output/audio-pipeline-smali/$relative"
           done < output/audio-pipeline-candidates.txt
+          # Include the directly referenced processor-chain and renderer types so
+          # the obfuscated Media3 sink can be mapped without guessing class names.
+          for descriptor in Lbnq\; Lbnn\; Lcbn\; Lcbm\; Lbnv\; Lcbj\; Lcby\; Lcay\; Lcbk\; Lcbf\; Lccc\;; do
+            definition=$(grep -RIlE "^\\.class .* ${descriptor//;/\\;}$" "$RUNNER_TEMP/youtube-full-decode"/smali* 2>/dev/null | head -n 1 || true)
+            if [ -n "$definition" ]; then
+              relative="${definition#"$RUNNER_TEMP/youtube-full-decode/"}"
+              mkdir -p "output/audio-pipeline-smali/$(dirname "$relative")"
+              cp "$definition" "output/audio-pipeline-smali/$relative"
+            fi
+          done
           echo "Matched audio pipeline files:"
           cat output/audio-pipeline-candidates.txt
-          echo "Copied $(find output/audio-pipeline-smali -type f | wc -l) smali files."
+          echo "Copied $(find output/audio-pipeline-smali -type f | wc -l) smali files including direct chain types."
       - name: Upload YouTube audio pipeline inspection
         uses: actions/upload-artifact@v4
         with:
