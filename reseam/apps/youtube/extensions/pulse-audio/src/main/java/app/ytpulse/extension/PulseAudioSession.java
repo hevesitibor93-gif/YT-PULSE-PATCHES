@@ -26,6 +26,7 @@ public final class PulseAudioSession {
     private static LoudnessEnhancer loudnessEnhancer;
     private static Settings settings;
     private static boolean listenerRegistered;
+    private static boolean effectsEnabled;
 
     private static final Settings.OnChangeListener LISTENER = key -> {
         synchronized (PulseAudioSession.class) {
@@ -72,14 +73,20 @@ public final class PulseAudioSession {
         if (sessionId <= 0 || settings == null) return;
         final boolean enabled = PulseSettings.engineEnabled.getValue();
         if (!enabled) {
-            setEnabled(false);
+            if (effectsEnabled) setEnabled(false);
+            effectsEnabled = false;
             return;
         }
 
         try {
-            if (equalizer == null || bassBoost == null || loudnessEnhancer == null) createEffects();
+            if (equalizer == null || bassBoost == null || loudnessEnhancer == null) {
+                createEffects();
+            }
+
+            // Configure every effect before enabling a newly-created or re-enabled chain.
+            // This prevents a stale LoudnessEnhancer/BassBoost state from briefly reaching
+            // the headphones when the user turns PULSE on.
             if (equalizer != null) {
-                equalizer.setEnabled(true);
                 final short[] range = equalizer.getBandLevelRange();
                 final short bandCount = equalizer.getNumberOfBands();
                 for (short band = 0; band < bandCount; band++) {
@@ -101,17 +108,20 @@ public final class PulseAudioSession {
             }
 
             if (bassBoost != null) {
-                bassBoost.setEnabled(true);
                 float bassDb = Math.max(0f, Math.min(6f, PulseSettings.bassGainDb.getValue().floatValue()));
                 short strength = (short) Math.max(0, Math.min(1000, Math.round(bassDb / 12f * 1000f)));
                 bassBoost.setStrength(strength);
             }
 
             if (loudnessEnhancer != null) {
-                loudnessEnhancer.setEnabled(true);
                 float gainDb = Math.max(-3f, Math.min(4f, PulseSettings.outputGainDb.getValue().floatValue()));
                 int millibels = Math.round(gainDb * 100f);
                 loudnessEnhancer.setTargetGain(millibels);
+            }
+
+            if (!effectsEnabled) {
+                setEnabled(true);
+                effectsEnabled = true;
             }
         } catch (Throwable ignored) {
             releaseEffects();
