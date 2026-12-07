@@ -3,6 +3,8 @@ package app.ytpulse.extension;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
 import android.media.audiofx.LoudnessEnhancer;
+import android.os.Handler;
+import android.os.Looper;
 
 import app.reseam.runtime.Export;
 import app.reseam.runtime.Reseam;
@@ -10,8 +12,9 @@ import app.reseam.runtime.Settings;
 import app.ytpulse.settings.PulseSettings;
 
 /**
- * Session-bound Android audio effects used by the first live PULSE playback integration.
- * The effects are always attached to the player session, never to global session 0.
+ * Session-bound Android audio effects used by the PULSE playback integration.
+ * Effects stay attached to the active player session and transition between
+ * processed and transparent settings instead of being abruptly enabled/disabled.
  */
 @SuppressWarnings("unused")
 public final class PulseAudioSession {
@@ -19,6 +22,9 @@ public final class PulseAudioSession {
         31_500, 63_000, 125_000, 250_000, 500_000,
         1_000_000, 2_000_000, 4_000_000, 8_000_000, 16_000_000
     };
+    private static final int TRANSITION_STEPS = 20;
+    private static final long TRANSITION_INTERVAL_MS = 10L;
+    private static final Handler TRANSITION_HANDLER = new Handler(Looper.getMainLooper());
 
     private static int sessionId;
     private static Equalizer equalizer;
@@ -27,6 +33,10 @@ public final class PulseAudioSession {
     private static Settings settings;
     private static boolean listenerRegistered;
     private static boolean effectsEnabled;
+    private static int transitionGeneration;
+    private static short[] appliedBandLevels = new short[0];
+    private static short appliedBassStrength;
+    private static int appliedOutputGain;
 
     private static final Settings.OnChangeListener LISTENER = key -> {
         synchronized (PulseAudioSession.class) {
@@ -59,11 +69,35 @@ public final class PulseAudioSession {
         }
     }
 
+    /**
+     * Create the chain in a transparent state and enable it only once.
+     * User toggles thereafter change parameters gradually, avoiding a hard
+     * audio-effect enable/disable edge while music is playing.
+     */
     private static void createEffects() {
         try {
             equalizer = new Equalizer(0, sessionId);
             bassBoost = new BassBoost(0, sessionId);
             loudnessEnhancer = new LoudnessEnhancer(sessionId);
+
+            if (equalizer != null) {
+                final short bandCount = equalizer.getNumberOfBands();
+                appliedBandLevels = new short[bandCount];
+                for (short band = 0; band < bandCount; band++) {
+                    equalizer.setBandLevel(band, (short) 0);
+                    appliedBandLevels[band] = 0;
+                }
+            }
+            if (bassBoost != null) {
+                bassBoost.setStrength((short) 0);
+                appliedBassStrength = 0;
+            }
+            if (loudnessEnhancer != null) {
+                loudnessEnhancer.setTargetGain(0);
+                appliedOutputGain = 0;
+            }
+
+            setEffectsEnabled(true);
         } catch (Throwable ignored) {
             releaseEffects();
         }
@@ -71,12 +105,6 @@ public final class PulseAudioSession {
 
     private static void applySettings() {
         if (sessionId <= 0 || settings == null) return;
-        final boolean enabled = PulseSettings.engineEnabled.getValue();
-        if (!enabled) {
-            if (effectsEnabled) setEnabled(false);
-            effectsEnabled = false;
-            return;
-        }
 
         try {
             if (equalizer == null || bassBoost == null || loudnessEnhancer == null) {
@@ -84,51 +112,162 @@ public final class PulseAudioSession {
             }
             if (equalizer == null && bassBoost == null && loudnessEnhancer == null) return;
 
-            // Configure every effect before enabling a newly-created or re-enabled chain.
-            // This prevents a stale LoudnessEnhancer/BassBoost state from briefly reaching
-            // the headphones when the user turns PULSE on.
-            if (equalizer != null) {
-                final short[] range = equalizer.getBandLevelRange();
-                final short bandCount = equalizer.getNumberOfBands();
-                for (short band = 0; band < bandCount; band++) {
-                    final int center = equalizer.getCenterFreq(band);
-                    int nearest = 0;
-                    int distance = Integer.MAX_VALUE;
-                    for (int i = 0; i < EQ_FREQUENCIES.length; i++) {
-                        int next = Math.abs(center - EQ_FREQUENCIES[i]);
-                        if (next < distance) {
-                            distance = next;
-                            nearest = i;
-                        }
-                    }
-                    float db = getEqGain(nearest);
-                    int millibels = Math.round(db * 100f);
-                    millibels = Math.max(range[0], Math.min(range[1], millibels));
-                    equalizer.setBandLevel(band, (short) millibels);
-                }
-            }
-
-            if (bassBoost != null) {
-                float bassDb = Math.max(0f, Math.min(6f, PulseSettings.bassGainDb.getValue().floatValue()));
-                short strength = (short) Math.max(0, Math.min(1000, Math.round(bassDb / 12f * 1000f)));
-                bassBoost.setStrength(strength);
-            }
-
-            if (loudnessEnhancer != null) {
-                float gainDb = Math.max(-3f, Math.min(4f, PulseSettings.outputGainDb.getValue().floatValue()));
-                int millibels = Math.round(gainDb * 100f);
-                loudnessEnhancer.setTargetGain(millibels);
-            }
+            final boolean enabled = PulseSettings.engineEnabled.getValue();
+            final short[] targetBands = getTargetBandLevels(enabled);
+            final short targetBass = enabled ? getTargetBassStrength() : 0;
+            final int targetGain = enabled ? getTargetOutputGain() : 0;
 
             if (!effectsEnabled) {
-                setEnabled(true);
-                effectsEnabled = true;
+                // A recovered chain is also initialized transparently.
+                setNeutralParameters();
+                setEffectsEnabled(true);
             }
+
+            startTransition(targetBands, targetBass, targetGain);
         } catch (Throwable ignored) {
             releaseEffects();
         }
     }
 
+    private static short[] getTargetBandLevels(boolean enabled) {
+        if (equalizer == null) return new short[0];
+        final short bandCount = equalizer.getNumberOfBands();
+        final short[] result = new short[bandCount];
+        final short[] range = equalizer.getBandLevelRange();
+
+        for (short band = 0; band < bandCount; band++) {
+            float db = 0f;
+            if (enabled) {
+                final int center = equalizer.getCenterFreq(band);
+                int nearest = 0;
+                int distance = Integer.MAX_VALUE;
+                for (int i = 0; i < EQ_FREQUENCIES.length; i++) {
+                    int next = Math.abs(center - EQ_FREQUENCIES[i]);
+                    if (next < distance) {
+                        distance = next;
+                        nearest = i;
+                    }
+                }
+                db = getEqGain(nearest);
+            }
+            int millibels = Math.round(db * 100f);
+            result[band] = (short) Math.max(range[0], Math.min(range[1], millibels));
+        }
+        return result;
+    }
+
+    private static short getTargetBassStrength() {
+        float bassDb = Math.max(0f, Math.min(6f,
+            PulseSettings.bassGainDb.getValue().floatValue()));
+        return (short) Math.max(0, Math.min(1000,
+            Math.round(bassDb / 12f * 1000f)));
+    }
+
+    private static int getTargetOutputGain() {
+        float gainDb = Math.max(-3f, Math.min(4f,
+            PulseSettings.outputGainDb.getValue().floatValue()));
+        return Math.round(gainDb * 100f);
+    }
+
+    private static void startTransition(short[] targetBands, short targetBass, int targetGain) {
+        final int generation = ++transitionGeneration;
+        final short[] startBands = appliedBandLevels.clone();
+        final short startBass = appliedBassStrength;
+        final int startGain = appliedOutputGain;
+
+        boolean unchanged = startBass == targetBass && startGain == targetGain
+            && startBands.length == targetBands.length;
+        if (unchanged) {
+            for (int i = 0; i < startBands.length; i++) {
+                if (startBands[i] != targetBands[i]) {
+                    unchanged = false;
+                    break;
+                }
+            }
+        }
+        if (unchanged) return;
+
+        scheduleTransitionStep(
+            generation, 1, startBands, targetBands, startBass, targetBass,
+            startGain, targetGain
+        );
+    }
+
+    private static void scheduleTransitionStep(
+        final int generation,
+        final int step,
+        final short[] startBands,
+        final short[] targetBands,
+        final short startBass,
+        final short targetBass,
+        final int startGain,
+        final int targetGain
+    ) {
+        TRANSITION_HANDLER.postDelayed(() -> {
+            synchronized (PulseAudioSession.class) {
+                if (generation != transitionGeneration || sessionId <= 0) return;
+                try {
+                    float fraction = Math.min(1f, step / (float) TRANSITION_STEPS);
+                    short[] nextBands = new short[targetBands.length];
+                    for (int i = 0; i < targetBands.length; i++) {
+                        short start = i < startBands.length ? startBands[i] : 0;
+                        nextBands[i] = (short) Math.round(
+                            start + (targetBands[i] - start) * fraction
+                        );
+                    }
+                    short nextBass = (short) Math.round(
+                        startBass + (targetBass - startBass) * fraction
+                    );
+                    int nextGain = Math.round(
+                        startGain + (targetGain - startGain) * fraction
+                    );
+
+                    applyParameters(nextBands, nextBass, nextGain);
+                    appliedBandLevels = nextBands;
+                    appliedBassStrength = nextBass;
+                    appliedOutputGain = nextGain;
+
+                    if (step < TRANSITION_STEPS) {
+                        scheduleTransitionStep(
+                            generation, step + 1, startBands, targetBands,
+                            startBass, targetBass, startGain, targetGain
+                        );
+                    }
+                } catch (Throwable ignored) {
+                    releaseEffects();
+                }
+            }
+        }, TRANSITION_INTERVAL_MS);
+    }
+
+    private static void applyParameters(short[] bands, short bass, int gain) {
+        if (equalizer != null) {
+            int count = Math.min(equalizer.getNumberOfBands(), bands.length);
+            for (short band = 0; band < count; band++) {
+                equalizer.setBandLevel(band, bands[band]);
+            }
+        }
+        if (bassBoost != null) bassBoost.setStrength(bass);
+        if (loudnessEnhancer != null) loudnessEnhancer.setTargetGain(gain);
+    }
+
+    private static void setNeutralParameters() {
+        if (equalizer != null) {
+            short count = equalizer.getNumberOfBands();
+            appliedBandLevels = new short[count];
+            for (short band = 0; band < count; band++) {
+                equalizer.setBandLevel(band, (short) 0);
+            }
+        }
+        if (bassBoost != null) {
+            bassBoost.setStrength((short) 0);
+            appliedBassStrength = 0;
+        }
+        if (loudnessEnhancer != null) {
+            loudnessEnhancer.setTargetGain(0);
+            appliedOutputGain = 0;
+        }
+    }
 
     private static float getEqGain(int index) {
         switch (index) {
@@ -145,13 +284,16 @@ public final class PulseAudioSession {
         }
     }
 
-    private static void setEnabled(boolean enabled) {
+    private static void setEffectsEnabled(boolean enabled) {
         try { if (equalizer != null) equalizer.setEnabled(enabled); } catch (Throwable ignored) {}
         try { if (bassBoost != null) bassBoost.setEnabled(enabled); } catch (Throwable ignored) {}
         try { if (loudnessEnhancer != null) loudnessEnhancer.setEnabled(enabled); } catch (Throwable ignored) {}
+        effectsEnabled = enabled;
     }
 
     private static void releaseEffects() {
+        transitionGeneration++;
+        TRANSITION_HANDLER.removeCallbacksAndMessages(null);
         try { if (equalizer != null) equalizer.release(); } catch (Throwable ignored) {}
         try { if (bassBoost != null) bassBoost.release(); } catch (Throwable ignored) {}
         try { if (loudnessEnhancer != null) loudnessEnhancer.release(); } catch (Throwable ignored) {}
@@ -159,5 +301,8 @@ public final class PulseAudioSession {
         bassBoost = null;
         loudnessEnhancer = null;
         effectsEnabled = false;
+        appliedBandLevels = new short[0];
+        appliedBassStrength = 0;
+        appliedOutputGain = 0;
     }
 }
