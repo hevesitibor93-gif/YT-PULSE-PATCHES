@@ -2,6 +2,9 @@
 <resources>
     <string name="pulse_engine">PULSE Engine</string>
     <string name="engine_enabled">Enable PULSE Engine</string>
+    <string name="native_engine_enabled">Use PULSE Native DSP</string>
+    <string name="native_profile_initialized">Native profile initialized</string>
+    <string name="sub_bass_db">SUB BASS (0–24 dB)</string>
     <string name="output_gain_db">Output gain</string>
     <string name="bass_gain_db">Bass enhancement</string>
     <string name="equalizer">PULSE Equalizer</string>
@@ -16,4 +19,14 @@
     <string name="eq4k">4 kHz</string>
     <string name="eq8k">8 kHz</string>
     <string name="eq16k">16 kHz</string>
+    <string name="native_eq31">Native 31.5 Hz</string>
+    <string name="native_eq63">Native 63 Hz</string>
+    <string name="native_eq125">Native 125 Hz</string>
+    <string name="native_eq250">Native 250 Hz</string>
+    <string name="native_eq500">Native 500 Hz</string>
+    <string name="native_eq1k">Native 1 kHz</string>
+    <string name="native_eq2k">Native 2 kHz</string>
+    <string name="native_eq4k">Native 4 kHz</string>
+    <string name="native_eq8k">Native 8 kHz</string>
+    <string name="native_eq16k">Native 16 kHz</string>
 </resources>
