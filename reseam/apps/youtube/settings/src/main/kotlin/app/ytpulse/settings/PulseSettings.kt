@@ -17,6 +17,12 @@ object PulseSettings : SettingsGroup(PulseStrings) {
         slider = Slider(0.0, 24.0, 0.5, "dB", dialog = false),
         takesEffect = TakesEffect.IMMEDIATELY,
     )
+    val androidSubBassLevel by number(
+        default = 0.0,
+        key = "android_sub_bass_level",
+        slider = Slider(0.0, 24.0, 0.5, "level", dialog = false),
+        takesEffect = TakesEffect.IMMEDIATELY,
+    )
     val outputGainDb by number(
         default = 0.0,
         key = "output_gain_db",
