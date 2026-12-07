@@ -1,4 +1,4 @@
-name: Build YT PULSE patched APK
+name: Build YT PULSE Native DSP Beta APK
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - pulse-audio-transition-fix
       - pulse-native-dsp
       - pulse-native-dsp-alpha
+      - pulse-native-dsp-beta
     paths:
       - ".github/workflows/build-yt-pulse-apk.yml"
       - "reseam/**"
@@ -211,7 +212,7 @@ jobs:
             --abi arm64-v8a \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.gmsCoreVendorGroupId=app.revanced" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.checkGmsCore=true" \
-            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTube=anddea.youtube.pulsealpha" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTube=anddea.youtube.pulsebeta" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTubeMusic=anddea.youtube.music" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.patchAllManifest=true" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.settings.settingsPatch.rvxSettingsLabel=YT PULSE" \
@@ -274,7 +275,7 @@ jobs:
       - name: Upload YT PULSE test build
         uses: actions/upload-artifact@v4
         with:
-          name: YT-PULSE-20.05.46-RVX-TEST
+          name: YT-PULSE-20.05.46-NATIVE-BETA
           path: output/YT-PULSE-20.05.46.apk
           if-no-files-found: error
           retention-days: 7
