@@ -33,6 +33,7 @@ public final class PulseAudioSession {
     private static Settings settings;
     private static boolean listenerRegistered;
     private static boolean effectsEnabled;
+    private static boolean nativeModeWasEnabled;
     private static int transitionGeneration;
     private static short[] appliedBandLevels = new short[0];
     private static short appliedBassStrength;
@@ -108,9 +109,17 @@ public final class PulseAudioSession {
 
         try {
             if (PulseSettings.nativeEngineEnabled.getValue()) {
-                // Fade the Android chain to neutral before releasing it. The Native
-                // PCM processor takes over without a hard effect-enable edge.
-                if (equalizer == null && bassBoost == null && loudnessEnhancer == null) return;
+                // Fade the Android chain to neutral before the Native PCM processor
+                // activates, avoiding a short period where both engines stack.
+                boolean hasAndroidEffects = equalizer != null || bassBoost != null
+                    || loudnessEnhancer != null;
+                if (hasAndroidEffects && !nativeModeWasEnabled) {
+                    PulseNativeProfile.delayActivation(
+                        TRANSITION_STEPS * TRANSITION_INTERVAL_MS + 30L
+                    );
+                }
+                nativeModeWasEnabled = true;
+                if (!hasAndroidEffects) return;
                 short[] neutralBands = new short[
                     equalizer != null ? equalizer.getNumberOfBands() : appliedBandLevels.length
                 ];
@@ -127,6 +136,7 @@ public final class PulseAudioSession {
                 return;
             }
 
+            nativeModeWasEnabled = false;
             if (equalizer == null || bassBoost == null || loudnessEnhancer == null) {
                 createEffects();
             }
