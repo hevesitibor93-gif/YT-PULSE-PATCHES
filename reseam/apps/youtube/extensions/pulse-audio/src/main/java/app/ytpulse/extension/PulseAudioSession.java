@@ -62,7 +62,7 @@ public final class PulseAudioSession {
             }
             releaseEffects();
             sessionId = id;
-            if (sessionId > 0) createEffects();
+            if (sessionId > 0 && !PulseSettings.nativeEngineEnabled.getValue()) createEffects();
             applySettings();
         } catch (Throwable ignored) {
             releaseEffects();
@@ -107,6 +107,26 @@ public final class PulseAudioSession {
         if (sessionId <= 0 || settings == null) return;
 
         try {
+            if (PulseSettings.nativeEngineEnabled.getValue()) {
+                // Fade the Android chain to neutral before releasing it. The Native
+                // PCM processor takes over without a hard effect-enable edge.
+                if (equalizer == null && bassBoost == null && loudnessEnhancer == null) return;
+                short[] neutralBands = new short[
+                    equalizer != null ? equalizer.getNumberOfBands() : appliedBandLevels.length
+                ];
+                startTransition(neutralBands, (short) 0, 0);
+                final int generation = transitionGeneration;
+                TRANSITION_HANDLER.postDelayed(() -> {
+                    synchronized (PulseAudioSession.class) {
+                        if (generation == transitionGeneration
+                            && PulseSettings.nativeEngineEnabled.getValue()) {
+                            releaseEffects();
+                        }
+                    }
+                }, TRANSITION_STEPS * TRANSITION_INTERVAL_MS + 30L);
+                return;
+            }
+
             if (equalizer == null || bassBoost == null || loudnessEnhancer == null) {
                 createEffects();
             }
