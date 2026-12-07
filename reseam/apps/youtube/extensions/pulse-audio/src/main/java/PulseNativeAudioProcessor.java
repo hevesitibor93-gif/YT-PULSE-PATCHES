@@ -278,6 +278,7 @@ public final class PulseNativeAudioProcessor extends bnr {
         private void identity() {
             b0 = 1.0;
             b1 = b2 = a1 = a2 = 0.0;
+            reset();
         }
     }
 }
