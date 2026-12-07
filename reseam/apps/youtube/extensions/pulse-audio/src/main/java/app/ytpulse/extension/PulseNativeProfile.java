@@ -1,10 +1,20 @@
 package app.ytpulse.extension;
 
+import android.os.SystemClock;
 import app.ytpulse.settings.PulseSettings;
 
 /** Copies the existing Android EQ curve once to seed the independent Native profile. */
 public final class PulseNativeProfile {
+    private static volatile long nativeActivationDelayUntil;
     private PulseNativeProfile() {}
+
+    public static void delayActivation(long delayMs) {
+        nativeActivationDelayUntil = SystemClock.elapsedRealtime() + Math.max(0L, delayMs);
+    }
+
+    public static boolean isNativeReady() {
+        return SystemClock.elapsedRealtime() >= nativeActivationDelayUntil;
+    }
 
     public static synchronized void ensureInitialized() {
         if (PulseSettings.nativeProfileInitialized.getValue()) return;
