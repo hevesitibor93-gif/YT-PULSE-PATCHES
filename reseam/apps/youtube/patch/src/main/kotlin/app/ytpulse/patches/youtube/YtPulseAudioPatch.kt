@@ -21,7 +21,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
     dependsOn(settingsPatch)
     layout(
-        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb),
+        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.nativeEngineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb, PulseSettings.subBassDb),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
         stored(PulseSettings.eq31),
         stored(PulseSettings.eq63),
@@ -33,6 +33,17 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.nativeProfileInitialized),
+        stored(PulseSettings.nativeEq31),
+        stored(PulseSettings.nativeEq63),
+        stored(PulseSettings.nativeEq125),
+        stored(PulseSettings.nativeEq250),
+        stored(PulseSettings.nativeEq500),
+        stored(PulseSettings.nativeEq1k),
+        stored(PulseSettings.nativeEq2k),
+        stored(PulseSettings.nativeEq4k),
+        stored(PulseSettings.nativeEq8k),
+        stored(PulseSettings.nativeEq16k),
     )
     install {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
@@ -105,8 +116,10 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         section(
             PulseStrings.pulseEngine,
             PulseSettings.engineEnabled,
+            PulseSettings.nativeEngineEnabled,
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
+            PulseSettings.subBassDb,
         ),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
         stored(PulseSettings.eq31),
@@ -119,6 +132,17 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.nativeProfileInitialized),
+        stored(PulseSettings.nativeEq31),
+        stored(PulseSettings.nativeEq63),
+        stored(PulseSettings.nativeEq125),
+        stored(PulseSettings.nativeEq250),
+        stored(PulseSettings.nativeEq500),
+        stored(PulseSettings.nativeEq1k),
+        stored(PulseSettings.nativeEq2k),
+        stored(PulseSettings.nativeEq4k),
+        stored(PulseSettings.nativeEq8k),
+        stored(PulseSettings.nativeEq16k),
     )
 
     execute {
