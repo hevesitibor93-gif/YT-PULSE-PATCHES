@@ -141,9 +141,20 @@ jobs:
               cp "$definition" "output/audio-pipeline-smali/$relative"
             fi
           done
+          # Locate every construction site of the obfuscated Media3 AudioSink.Builder.
+          grep -RIl 'Lcbm;-><init>' "$RUNNER_TEMP/youtube-full-decode"/smali* \
+            > output/audio-builder-construction-sites.txt || true
+          while IFS= read -r file; do
+            test -f "$file" || continue
+            relative="${file#"$RUNNER_TEMP/youtube-full-decode/"}"
+            mkdir -p "output/audio-pipeline-smali/$(dirname "$relative")"
+            cp "$file" "output/audio-pipeline-smali/$relative"
+          done < output/audio-builder-construction-sites.txt
           echo "Matched audio pipeline files:"
           cat output/audio-pipeline-candidates.txt
-          echo "Copied $(find output/audio-pipeline-smali -type f | wc -l) smali files including direct chain types."
+          echo "AudioSink builder construction sites:"
+          cat output/audio-builder-construction-sites.txt
+          echo "Copied $(find output/audio-pipeline-smali -type f | wc -l) smali files including direct chain types and builder callers."
       - name: Upload YouTube audio pipeline inspection
         uses: actions/upload-artifact@v4
         with:
