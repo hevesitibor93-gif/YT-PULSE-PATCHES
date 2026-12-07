@@ -159,7 +159,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             callStatic(
                 "PulseNativeAudioProcessorFactory",
                 "configure",
-                "(Lcbm;)V",
+                "(Ljava/lang/Object;)V",
                 thisObject,
             )
         }
