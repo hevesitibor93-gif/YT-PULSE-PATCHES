@@ -1,76 +1,102 @@
 import android.util.Log;
+import java.lang.reflect.Array;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 
-/** Adds the PULSE processor without removing any existing custom processors. */
+/**
+ * Adds PULSE to YouTube's processor chain using reflection only.
+ * No obfuscated YouTube classes are part of this method's Java signature.
+ */
 public final class PulseNativeAudioProcessorFactory {
     private static final String TAG = "YTPULSE_NATIVE";
     private PulseNativeAudioProcessorFactory() {}
 
-    public static void configure(cbm builder) {
+    public static void configure(Object builder) {
+        app.ytpulse.extension.PulseNativeDiagnostics.factoryEntered(0, 0);
         if (builder == null) {
             app.ytpulse.extension.PulseNativeDiagnostics.error("AudioSink builder was null");
             return;
         }
         try {
-            // Do not rely on obfuscated field names: RVX patching can change them.
-            Field chainField = null;
-            for (Field field : builder.getClass().getDeclaredFields()) {
-                if (field.getType() == Layw.class) {
-                    chainField = field;
-                    break;
+            ClassLoader loader = builder.getClass().getClassLoader();
+
+            // The inspected YouTube 20.05.46 builder uses field g. Prefer its
+            // runtime name, then fall back to the Layw type name without linking it.
+            Field chainField;
+            try {
+                chainField = builder.getClass().getDeclaredField("g");
+            } catch (NoSuchFieldException missingObfuscatedName) {
+                chainField = null;
+                for (Field field : builder.getClass().getDeclaredFields()) {
+                    if ("Layw".equals(field.getType().getName())) {
+                        chainField = field;
+                        break;
+                    }
                 }
-            }
-            if (chainField == null) {
-                throw new NoSuchFieldException("No AudioProcessor-chain field of type Layw in "
-                    + builder.getClass().getName());
+                if (chainField == null) throw missingObfuscatedName;
             }
             chainField.setAccessible(true);
-            Layw current = (Layw) chainField.get(builder);
+            Object current = chainField.get(builder);
+            Class<?> chainClass = chainField.getType();
 
-            bnq[] all = new bnq[0];
+            Field processorsField = null;
             if (current != null) {
-                Field processorsField = null;
                 for (Field field : current.getClass().getDeclaredFields()) {
                     Class<?> type = field.getType();
-                    if (type.isArray() && bnq.class.isAssignableFrom(type.getComponentType())) {
+                    if (type.isArray() && "bnq".equals(type.getComponentType().getName())) {
                         processorsField = field;
                         break;
                     }
                 }
-                if (processorsField == null) {
-                    throw new NoSuchFieldException("No AudioProcessor[] field in Layw");
-                }
-                processorsField.setAccessible(true);
-                Object value = processorsField.get(current);
-                if (value instanceof bnq[]) all = (bnq[]) value;
             }
+            if (processorsField == null) {
+                throw new NoSuchFieldException("No bnq[] processor field found in "
+                    + chainClass.getName());
+            }
+            processorsField.setAccessible(true);
+            Object existingArray = current == null ? null : processorsField.get(current);
+            int length = existingArray == null ? 0 : Array.getLength(existingArray);
+            int customCount = Math.max(0, length - 2);
 
-            // Layw appends its two built-in processors after caller-supplied processors.
-            int customCount = Math.max(0, all.length - 2);
-            app.ytpulse.extension.PulseNativeDiagnostics.factoryEntered(all.length, customCount);
-            Log.i(TAG, "Factory entered: rawProcessors=" + all.length
+            app.ytpulse.extension.PulseNativeDiagnostics.factoryEntered(length, customCount);
+            Log.i(TAG, "Factory entered: rawProcessors=" + length
                 + " inferredCustom=" + customCount);
 
-            for (int i = 0; i < customCount; i++) {
-                if (all[i] instanceof PulseNativeAudioProcessor) {
-                    Log.i(TAG, "Processor already present at index=" + i);
-                    return;
+            Class<?> processorClass = Class.forName("PulseNativeAudioProcessor", true, loader);
+            if (existingArray != null) {
+                for (int i = 0; i < customCount; i++) {
+                    Object item = Array.get(existingArray, i);
+                    if (item != null && processorClass.isInstance(item)) {
+                        Log.i(TAG, "Processor already present at index=" + i);
+                        return;
+                    }
                 }
             }
 
-            bnq[] expanded = new bnq[customCount + 1];
-            if (customCount > 0) System.arraycopy(all, 0, expanded, 0, customCount);
-            expanded[customCount] = new PulseNativeAudioProcessor();
+            Class<?> componentClass = processorsField.getType().getComponentType();
+            Object expanded = Array.newInstance(componentClass, customCount + 1);
+            for (int i = 0; i < customCount; i++) {
+                Array.set(expanded, i, Array.get(existingArray, i));
+            }
+            Object processor = processorClass.getDeclaredConstructor().newInstance();
+            Array.set(expanded, customCount, processor);
 
-            chainField.set(builder, new Layw(expanded));
-            app.ytpulse.extension.PulseNativeDiagnostics.processorInjected(expanded.length);
-            Log.i(TAG, "Processor injected: suppliedCount=" + expanded.length
-                + " expectedTotalWithBuiltIns=" + (expanded.length + 2));
-            PulseNativeAudioProcessor.ensureNativeProfileInitialized();
+            Constructor<?> chainConstructor = chainClass.getDeclaredConstructor(expanded.getClass());
+            chainConstructor.setAccessible(true);
+            Object replacement = chainConstructor.newInstance(expanded);
+            chainField.set(builder, replacement);
+
+            app.ytpulse.extension.PulseNativeDiagnostics.processorInjected(customCount + 1);
+            Log.i(TAG, "Processor injected: suppliedCount=" + (customCount + 1)
+                + " expectedTotalWithBuiltIns=" + (customCount + 3));
+            processorClass.getMethod("ensureNativeProfileInitialized").invoke(null);
         } catch (Throwable error) {
-            app.ytpulse.extension.PulseNativeDiagnostics.error("factory: " + error.toString());
+            Throwable cause = error;
+            while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+            app.ytpulse.extension.PulseNativeDiagnostics.error(
+                "factory: " + error.toString() + (cause != error ? " | root: " + cause.toString() : ""));
             Log.e(TAG, "Processor injection failed", error);
-            // A failed optional PULSE injection must never break YouTube playback.
+            // Optional injection must never break YouTube playback.
         }
     }
 }
