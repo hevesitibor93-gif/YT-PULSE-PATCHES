@@ -117,6 +117,33 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Inspect YouTube audio pipeline classes
+        run: |
+          set -euo pipefail
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f input/youtube-20.05.46-single.apk -o "$RUNNER_TEMP/youtube-full-decode" >/dev/null
+          mkdir -p output/audio-pipeline-smali
+          find "$RUNNER_TEMP/youtube-full-decode" -maxdepth 1 -type d -name 'smali*' -print0 \
+            | xargs -0 -r grep -RIlE 'DefaultAudioSink|AudioProcessor|MediaCodecAudioRenderer|DefaultRenderersFactory|AudioSink|ExoPlayerImpl' \
+            > output/audio-pipeline-candidates.txt || true
+          while IFS= read -r file; do
+            test -f "$file" || continue
+            relative="${file#"$RUNNER_TEMP/youtube-full-decode/"}"
+            mkdir -p "output/audio-pipeline-smali/$(dirname "$relative")"
+            cp "$file" "output/audio-pipeline-smali/$relative"
+          done < output/audio-pipeline-candidates.txt
+          echo "Matched audio pipeline files:"
+          cat output/audio-pipeline-candidates.txt
+          echo "Copied $(find output/audio-pipeline-smali -type f | wc -l) smali files."
+      - name: Upload YouTube audio pipeline inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-AUDIO-PIPELINE-INSPECTION
+          path: |
+            output/audio-pipeline-candidates.txt
+            output/audio-pipeline-smali/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Install Reseam CLI and generate bundle signing key
         id: reseam
         env:
