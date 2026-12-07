@@ -1,5 +1,6 @@
 name: Build YT PULSE Native DSP Beta APK
 
+# Manual trigger fallback: this workflow file is included in beta-branch push paths.
 on:
   push:
     branches:
