@@ -49,6 +49,20 @@ public final class PulseEqualizerDialog {
         engineRow.addView(nativeSwitch);
         content.addView(engineRow);
 
+        TextView nativeDiagnostics = new TextView(activity);
+        nativeDiagnostics.setTextColor(0xFFB8C0CC);
+        nativeDiagnostics.setTextSize(10f);
+        nativeDiagnostics.setText(PulseNativeDiagnostics.snapshot());
+        nativeDiagnostics.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 8));
+        content.addView(nativeDiagnostics);
+
+        Button refreshDiagnostics = new Button(activity);
+        refreshDiagnostics.setText("Refresh DSP status");
+        refreshDiagnostics.setOnClickListener(view ->
+            nativeDiagnostics.setText(PulseNativeDiagnostics.snapshot())
+        );
+        content.addView(refreshDiagnostics);
+
         EqualizerView equalizer = new EqualizerView(activity);
         content.addView(equalizer, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 190)
