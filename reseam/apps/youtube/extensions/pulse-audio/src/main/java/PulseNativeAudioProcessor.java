@@ -283,3 +283,4 @@ public final class PulseNativeAudioProcessor extends bnr {
         }
     }
 }
+// Native DSP Beta validation build: processor behavior is intentionally unchanged pending runtime-chain verification.
