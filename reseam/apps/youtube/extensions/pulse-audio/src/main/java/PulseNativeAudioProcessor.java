@@ -1,5 +1,6 @@
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import android.util.Log;
 import app.ytpulse.settings.PulseSettings;
 
 /**
@@ -21,6 +22,9 @@ public final class PulseNativeAudioProcessor extends bnr {
     private final float[] currentEq = new float[10];
     private float currentSubBass;
     private boolean wasNativeActive;
+    private static volatile boolean loggedFormat;
+    private static volatile boolean loggedPcm;
+    private static final String TAG = "YTPULSE_NATIVE";
 
     public PulseNativeAudioProcessor() {
         super();
@@ -39,6 +43,8 @@ public final class PulseNativeAudioProcessor extends bnr {
         }
 
         sampleRate = format.b;
+        Log.i(TAG, "FORMAT accepted: rate=" + format.b + " channels=" + format.c + " encoding=" + format.d);
+        loggedFormat = true;
         channelCount = format.c;
         encoding = format.d;
         eqFilters = new Biquad[channelCount][10];
@@ -77,6 +83,11 @@ public final class PulseNativeAudioProcessor extends bnr {
             return;
         }
 
+        if (!loggedPcm) {
+            Log.i(TAG, "PCM received: bytes=" + byteCount + " frames=" + frames + " nativeActive=" + nativeActive + " engine=" + PulseSettings.engineEnabled.getValue() + " native=" + PulseSettings.nativeEngineEnabled.getValue());
+            loggedPcm = true;
+        }
+
         if (!nativeActive) {
             wasNativeActive = false;
             output.put(input);
@@ -87,6 +98,7 @@ public final class PulseNativeAudioProcessor extends bnr {
         try {
             ensureNativeProfileInitialized();
             updateFilters();
+            if (wasNativeActive == false) Log.i(TAG, "DSP active: EQ31=" + PulseSettings.nativeEq31.getValue() + " EQ1k=" + PulseSettings.nativeEq1k.getValue() + " EQ16k=" + PulseSettings.nativeEq16k.getValue() + " SUB=" + PulseSettings.subBassDb.getValue());
 
             if (!wasNativeActive) {
                 resetFilterState();
@@ -123,7 +135,8 @@ public final class PulseNativeAudioProcessor extends bnr {
 
             // Preserve any incomplete trailing bytes exactly.
             while (input.hasRemaining()) output.put(input.get());
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            Log.e(TAG, "DSP processing failed; passing audio through", error);
             // Audio playback must continue even if a setting or filter update fails.
             output.clear();
             input.position(input.limit() - byteCount);
