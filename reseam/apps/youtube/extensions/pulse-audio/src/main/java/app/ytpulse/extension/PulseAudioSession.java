@@ -187,10 +187,16 @@ public final class PulseAudioSession {
     }
 
     private static short getTargetBassStrength() {
+        // Android BassBoost exposes a 0..1000 intensity value, not calibrated dB.
+        // Preserve the existing Bass enhancement and let the new SUB BASS slider
+        // independently add intensity into the remaining available range.
         float bassDb = Math.max(0f, Math.min(6f,
             PulseSettings.bassGainDb.getValue().floatValue()));
-        return (short) Math.max(0, Math.min(1000,
-            Math.round(bassDb / 12f * 1000f)));
+        float base = Math.max(0f, Math.min(1000f, bassDb / 12f * 1000f));
+        float extraLevel = Math.max(0f, Math.min(24f,
+            PulseSettings.androidSubBassLevel.getValue().floatValue()));
+        float extra = (extraLevel / 24f) * (1000f - base);
+        return (short) Math.max(0, Math.min(1000, Math.round(base + extra)));
     }
 
     private static int getTargetOutputGain() {
