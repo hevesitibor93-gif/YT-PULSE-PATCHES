@@ -38,9 +38,17 @@ public final class PulseEqualizerDialog {
             for (int i = 0; i < 10; i++) setBand(i, 0.0);
             equalizer.invalidate();
         });
+
+        Button pulseSettings = new Button(activity);
+        pulseSettings.setText("PULSE Settings");
+        pulseSettings.setOnClickListener(view -> {
+            dialogSettings(activity);
+        });
+
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        actions.addView(pulseSettings);
         actions.addView(reset);
         content.addView(actions);
 
@@ -57,6 +65,14 @@ public final class PulseEqualizerDialog {
                 Math.max(dp(activity, 220), dialogWidth),
                 WindowManager.LayoutParams.WRAP_CONTENT
             );
+        }
+    }
+
+    private static void dialogSettings(Activity activity) {
+        try {
+            app.reseam.runtime.Reseam.openSettings("yt-pulse");
+        } catch (Throwable ignored) {
+            // Keep the EQ dialog usable if the settings runtime is unavailable.
         }
     }
 
