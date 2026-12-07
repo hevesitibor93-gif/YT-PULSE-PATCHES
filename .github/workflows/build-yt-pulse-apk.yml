@@ -1,0 +1,281 @@
+name: Build YT PULSE Native DSP Beta APK
+
+on:
+  push:
+    branches:
+      - reseam-port
+      - pulse-audio-transition-fix
+      - pulse-native-dsp
+      - pulse-native-dsp-alpha
+      - pulse-native-dsp-beta
+    paths:
+      - ".github/workflows/build-yt-pulse-apk.yml"
+      - "reseam/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout YT PULSE patches
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 9.8.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.0"
+
+      - name: Install Android platform and build tools
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+
+      - name: Render detailed neon launcher artwork
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          ICON_DIR="reseam/apps/youtube/patch/src/main/resources/youtube/pulsebutton/drawable"
+          test -s "$ICON_DIR/yt_pulse_launcher.svg"
+          rsvg-convert -w 512 -h 512 "$ICON_DIR/yt_pulse_launcher.svg" -o "$ICON_DIR/yt_pulse_launcher.png"
+          file "$ICON_DIR/yt_pulse_launcher.png"
+          test "$(stat -c%s "$ICON_DIR/yt_pulse_launcher.png")" -gt 10000
+          ICON_B64="$(base64 -w0 "$ICON_DIR/yt_pulse_launcher.png")"
+          GENERATED="reseam/apps/youtube/patch/src/main/kotlin/app/ytpulse/patches/youtube/LauncherIconData.kt"
+          {
+            echo "package app.ytpulse.patches.youtube"
+            echo
+            echo "internal object LauncherIconData {"
+            printf '  val bytes: ByteArray by lazy { java.util.Base64.getDecoder().decode("%s") }\n' "$ICON_B64"
+            echo "}"
+          } > "$GENERATED"
+          test -s "$GENERATED"
+
+      - name: Download verified YouTube 20.05.46 ARM64 source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: YT-PULSE-YOUTUBE-20.05.46-ARM64-SOURCE
+          path: input
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 47577030470
+
+      - name: Verify source APK set
+        run: |
+          test -s input/youtube-20.05.46-arm64.apks
+          unzip -t input/youtube-20.05.46-arm64.apks
+          mkdir -p source-check
+          unzip -o input/youtube-20.05.46-arm64.apks -d source-check >/dev/null
+          test -s source-check/base.apk
+          test -s source-check/split_config.arm64_v8a.apk
+          test -s source-check/split_config.hu.apk
+          test -s source-check/split_config.xxhdpi.apk
+
+      - name: Install APKEditor and merge source splits into one APK
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/APKEditor.jar" "https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar"
+          java -jar "$RUNNER_TEMP/APKEditor.jar" m -i input/youtube-20.05.46-arm64.apks -o input/youtube-20.05.46-single.apk
+          test -s input/youtube-20.05.46-single.apk
+
+      - name: Decode source player layouts for PULSE button targeting
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f -s input/youtube-20.05.46-single.apk -o "$RUNNER_TEMP/youtube-decoded"
+          mkdir -p output/source-layout-inspection
+          find "$RUNNER_TEMP/youtube-decoded/res" -type f -name '*.xml' \
+            | grep '/layout[^/]*/' \
+            | while read -r file; do
+                if grep -Eqi 'subtitle|caption|controls_overlay|player_controls|overlay_button' "$file"; then
+                  cp "$file" "output/source-layout-inspection/$(basename "$(dirname "$file")")_$(basename "$file")"
+                fi
+              done
+          find output/source-layout-inspection -type f -maxdepth 1 -print
+      - name: Upload source player layout inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-SOURCE-PLAYER-LAYOUTS
+          path: output/source-layout-inspection/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Inspect YouTube audio pipeline classes
+        run: |
+          set -euo pipefail
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f input/youtube-20.05.46-single.apk -o "$RUNNER_TEMP/youtube-full-decode" >/dev/null
+          mkdir -p output/audio-pipeline-smali
+          find "$RUNNER_TEMP/youtube-full-decode" -maxdepth 1 -type d -name 'smali*' -print0 \
+            | xargs -0 -r grep -RIlE 'DefaultAudioSink|AudioProcessor|MediaCodecAudioRenderer|DefaultRenderersFactory|AudioSink|ExoPlayerImpl' \
+            > output/audio-pipeline-candidates.txt || true
+          while IFS= read -r file; do
+            test -f "$file" || continue
+            relative="${file#"$RUNNER_TEMP/youtube-full-decode/"}"
+            mkdir -p "output/audio-pipeline-smali/$(dirname "$relative")"
+            cp "$file" "output/audio-pipeline-smali/$relative"
+          done < output/audio-pipeline-candidates.txt
+          # Include the directly referenced processor-chain and renderer types so
+          # the obfuscated Media3 sink can be mapped without guessing class names.
+          for descriptor in Lbnq\; Lbnn\; Lbnr\; Lbno\; Lbnp\; Lcbn\; Lcbm\; Lbnv\; Layw\; Lamzp\; Landy\; Lamzk\; Lcbj\; Lcby\; Lcay\; Lcbk\; Lcbf\; Lccc\;; do
+            definition=$(grep -RIlE "^\\.class .* ${descriptor//;/\\;}$" "$RUNNER_TEMP/youtube-full-decode"/smali* 2>/dev/null | head -n 1 || true)
+            if [ -n "$definition" ]; then
+              relative="${definition#"$RUNNER_TEMP/youtube-full-decode/"}"
+              mkdir -p "output/audio-pipeline-smali/$(dirname "$relative")"
+              cp "$definition" "output/audio-pipeline-smali/$relative"
+            fi
+          done
+          # Locate every construction site of the obfuscated Media3 AudioSink.Builder.
+          grep -RIl 'Lcbm;-><init>' "$RUNNER_TEMP/youtube-full-decode"/smali* \
+            > output/audio-builder-construction-sites.txt || true
+          while IFS= read -r file; do
+            test -f "$file" || continue
+            relative="${file#"$RUNNER_TEMP/youtube-full-decode/"}"
+            mkdir -p "output/audio-pipeline-smali/$(dirname "$relative")"
+            cp "$file" "output/audio-pipeline-smali/$relative"
+          done < output/audio-builder-construction-sites.txt
+          echo "Matched audio pipeline files:"
+          cat output/audio-pipeline-candidates.txt
+          echo "AudioSink builder construction sites:"
+          cat output/audio-builder-construction-sites.txt
+          echo "Copied $(find output/audio-pipeline-smali -type f | wc -l) smali files including direct chain types and builder callers."
+      - name: Upload YouTube audio pipeline inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-AUDIO-PIPELINE-INSPECTION
+          path: |
+            output/audio-pipeline-candidates.txt
+            output/audio-pipeline-smali/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Install Reseam CLI and generate bundle signing key
+        id: reseam
+        env:
+          RESEAM_VERSION: "1.4.0"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/reseam" "https://cdn.reseam.app/engine/v${RESEAM_VERSION}/reseam-linux-x64"
+          chmod +x "$RUNNER_TEMP/reseam"
+          "$RUNNER_TEMP/reseam" bundle keygen --out "$RUNNER_TEMP/yt-pulse-test.key" | tee "$RUNNER_TEMP/keygen.txt"
+          PUBLIC_KEY=$(sed -n 's/.*public key (hex): //p' "$RUNNER_TEMP/keygen.txt" | tail -n 1)
+          test -n "$PUBLIC_KEY"
+          echo "public_key=$PUBLIC_KEY" >> "$GITHUB_OUTPUT"
+          echo "RESEAM_BIN=$RUNNER_TEMP/reseam" >> "$GITHUB_ENV"
+          echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
+
+      - name: Build YT PULSE patch bundle
+        run: gradle -p reseam bundle --no-daemon
+
+      - name: Fetch and verify official Anddea RVX bundle
+        env:
+          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.1/patches.json"
+        run: |
+          "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.1" --to .
+          cp rvx-patches-5.0.0-dev.1.reseam rvx-patches.reseam
+          "$RESEAM_BIN" bundle list rvx-patches.reseam | tee rvx-list-untrusted.txt
+          RVX_PUBLIC_KEY=$(awk '/^signer: / {print $2; exit}' rvx-list-untrusted.txt)
+          test -n "$RVX_PUBLIC_KEY"
+          "$RESEAM_BIN" bundle list rvx-patches.reseam --trust "$RVX_PUBLIC_KEY" | tee rvx-patch-list.txt
+          grep -F "GmsCore support" rvx-patch-list.txt
+          grep -F "20.05.46" rvx-patch-list.txt
+          echo "RVX_PUBLIC_KEY=$RVX_PUBLIC_KEY" >> "$GITHUB_ENV"
+
+      - name: Apply RVX and YT PULSE patches together
+        env:
+          YT_PULSE_PUBLIC_KEY: ${{ steps.reseam.outputs.public_key }}
+        run: |
+          mkdir -p output
+          "$RESEAM_BIN" patch input/youtube-20.05.46-single.apk \
+            --bundle rvx-patches.reseam \
+            --bundle reseam/build/reseam/yt-pulse.reseam \
+            --trust "$RVX_PUBLIC_KEY" \
+            --trust "$YT_PULSE_PUBLIC_KEY" \
+            --preset recommended \
+            --abi arm64-v8a \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.gmsCoreVendorGroupId=app.revanced" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.checkGmsCore=true" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTube=anddea.youtube.pulsebeta" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.packageNameYouTubeMusic=anddea.youtube.music" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.patchAllManifest=true" \
+            --option "rvx-patches/app.morphe.patches.youtube.utils.settings.settingsPatch.rvxSettingsLabel=YT PULSE" \
+            --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
+            --output output/YT-PULSE-20.05.46.apk
+
+      - name: Sign APK with persistent YT PULSE release key
+        env:
+          AURIX_KEYSTORE_BASE64: ${{ secrets.AURIX_KEYSTORE_BASE64 }}
+          AURIX_KEYSTORE_PASSWORD: ${{ secrets.AURIX_KEYSTORE_PASSWORD }}
+          AURIX_KEY_ALIAS: ${{ secrets.AURIX_KEY_ALIAS }}
+          AURIX_KEY_PASSWORD: ${{ secrets.AURIX_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$AURIX_KEYSTORE_BASE64"
+          test -n "$AURIX_KEYSTORE_PASSWORD"
+          test -n "$AURIX_KEY_ALIAS"
+          test -n "$AURIX_KEY_PASSWORD"
+          KEYSTORE="$RUNNER_TEMP/yt-pulse-release.jks"
+          printf '%s' "$AURIX_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          test -s "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$AURIX_KEYSTORE_PASSWORD" -alias "$AURIX_KEY_ALIAS" >/dev/null
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-pass env:AURIX_KEYSTORE_PASSWORD \
+            --ks-key-alias "$AURIX_KEY_ALIAS" \
+            --key-pass env:AURIX_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/YT-PULSE-20.05.46-signed.apk" \
+            output/YT-PULSE-20.05.46.apk
+          mv "$RUNNER_TEMP/YT-PULSE-20.05.46-signed.apk" output/YT-PULSE-20.05.46.apk
+          rm -f "$KEYSTORE"
+
+      - name: Verify patched output and persistent APK signature
+        run: |
+          set -euo pipefail
+          test -s output/YT-PULSE-20.05.46.apk
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          test -x "$BUILD_TOOLS/apksigner"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs --min-sdk-version 24 output/YT-PULSE-20.05.46.apk | tee output/signature-verification.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" output/signature-verification.txt
+          sha256sum output/YT-PULSE-20.05.46.apk
+
+      - name: Verify launcher icon resource is actually assigned in AndroidManifest
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-20.05.46.apk AndroidManifest.xml > output/manifest-tree.txt
+          "$BUILD_TOOLS/aapt" dump resources output/YT-PULSE-20.05.46.apk > output/resource-dump.txt
+          grep -F "android:icon" output/manifest-tree.txt
+          ICON_ID=$(grep -m1 "android:icon" output/manifest-tree.txt | grep -oE "@0x[0-9a-fA-F]+" | head -n1 | tr -d "@")
+          test -n "$ICON_ID"
+          grep -F "$ICON_ID" output/resource-dump.txt
+          grep -F "drawable/yt_pulse_launcher" output/resource-dump.txt
+          grep -F "YT PULSE" output/manifest-tree.txt
+          echo "Verified launcher icon resource ID: $ICON_ID"
+          echo "Verified: application manifest points to the generated neon YT PULSE drawable."
+
+      - name: Upload YT PULSE test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-20.05.46-NATIVE-BETA
+          path: output/YT-PULSE-20.05.46.apk
+          if-no-files-found: error
+          retention-days: 7
