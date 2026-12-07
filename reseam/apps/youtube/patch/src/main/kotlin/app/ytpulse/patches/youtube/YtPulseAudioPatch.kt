@@ -106,7 +106,13 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
     then { opcode(Opcode.MOVE_RESULT) }
 }
 
-/** Connects the PULSE audio-effects engine and native player settings flyout. */
+/** Media3 DefaultAudioSink builder. Its g field carries the AudioProcessor chain. */
+private val audioSinkBuilderMethod = klass("Lcbm;").method("a") {
+    params()
+    returns("Lcbt;")
+}
+
+/** Connects the PULSE Android and Native DSP engines to the player. */
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
@@ -146,6 +152,17 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     )
 
     execute {
+        // Add our PCM processor to Media3's existing custom processor list.
+        // The helper preserves any processors already supplied by other patches.
+        audioSinkBuilderMethod.before {
+            callStatic(
+                "PulseNativeAudioProcessorFactory",
+                "configure",
+                "(Lcbm;)V",
+                thisObject,
+            )
+        }
+
         onAction(PulseSettings.equalizerControl) {
             callStatic(
                 "app.ytpulse.extension.PulseEqualizerDialog",
