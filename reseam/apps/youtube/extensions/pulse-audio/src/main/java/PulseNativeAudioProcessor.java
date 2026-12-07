@@ -69,7 +69,8 @@ public final class PulseNativeAudioProcessor extends bnr {
         final boolean nativeActive;
         try {
             nativeActive = PulseSettings.engineEnabled.getValue()
-                && PulseSettings.nativeEngineEnabled.getValue();
+                && PulseSettings.nativeEngineEnabled.getValue()
+                && app.ytpulse.extension.PulseNativeProfile.isNativeReady();
         } catch (Throwable ignored) {
             output.put(input);
             output.flip();
