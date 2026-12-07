@@ -133,7 +133,7 @@ jobs:
           done < output/audio-pipeline-candidates.txt
           # Include the directly referenced processor-chain and renderer types so
           # the obfuscated Media3 sink can be mapped without guessing class names.
-          for descriptor in Lbnq\; Lbnn\; Lcbn\; Lcbm\; Lbnv\; Lcbj\; Lcby\; Lcay\; Lcbk\; Lcbf\; Lccc\;; do
+          for descriptor in Lbnq\; Lbnn\; Lbnr\; Lbno\; Lbnp\; Lcbn\; Lcbm\; Lbnv\; Layw\; Lamzp\; Landy\; Lamzk\; Lcbj\; Lcby\; Lcay\; Lcbk\; Lcbf\; Lccc\;; do
             definition=$(grep -RIlE "^\\.class .* ${descriptor//;/\\;}$" "$RUNNER_TEMP/youtube-full-decode"/smali* 2>/dev/null | head -n 1 || true)
             if [ -n "$definition" ]; then
               relative="${definition#"$RUNNER_TEMP/youtube-full-decode/"}"
