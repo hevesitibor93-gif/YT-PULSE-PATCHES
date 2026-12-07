@@ -169,18 +169,7 @@ public final class PulseNativeAudioProcessor extends bnr {
     }
 
     public static synchronized void ensureNativeProfileInitialized() {
-        if (PulseSettings.nativeProfileInitialized.getValue()) return;
-        PulseSettings.nativeEq31.setValue(PulseSettings.eq31.getValue());
-        PulseSettings.nativeEq63.setValue(PulseSettings.eq63.getValue());
-        PulseSettings.nativeEq125.setValue(PulseSettings.eq125.getValue());
-        PulseSettings.nativeEq250.setValue(PulseSettings.eq250.getValue());
-        PulseSettings.nativeEq500.setValue(PulseSettings.eq500.getValue());
-        PulseSettings.nativeEq1k.setValue(PulseSettings.eq1k.getValue());
-        PulseSettings.nativeEq2k.setValue(PulseSettings.eq2k.getValue());
-        PulseSettings.nativeEq4k.setValue(PulseSettings.eq4k.getValue());
-        PulseSettings.nativeEq8k.setValue(PulseSettings.eq8k.getValue());
-        PulseSettings.nativeEq16k.setValue(PulseSettings.eq16k.getValue());
-        PulseSettings.nativeProfileInitialized.setValue(true);
+        app.ytpulse.extension.PulseNativeProfile.ensureInitialized();
     }
 
     private void clearFormat() {
