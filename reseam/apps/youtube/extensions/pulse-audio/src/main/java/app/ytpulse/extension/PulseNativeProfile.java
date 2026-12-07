@@ -18,6 +18,10 @@ public final class PulseNativeProfile {
         PulseSettings.nativeEq4k.setValue(PulseSettings.eq4k.getValue());
         PulseSettings.nativeEq8k.setValue(PulseSettings.eq8k.getValue());
         PulseSettings.nativeEq16k.setValue(PulseSettings.eq16k.getValue());
+        // Carry the current Android bass amount into Native SUB BASS as a starting point.
+        double initialSubBass = Math.max(0.0, Math.min(24.0,
+            PulseSettings.bassGainDb.getValue()));
+        PulseSettings.subBassDb.setValue(initialSubBass);
         PulseSettings.nativeProfileInitialized.setValue(true);
     }
 }
