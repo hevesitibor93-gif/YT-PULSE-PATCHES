@@ -30,7 +30,7 @@ public final class PulseEqualizerDialog {
         int padding = dp(activity, 8);
         content.setPadding(padding, padding, padding, padding);
 
-        PulseNativeAudioProcessor.ensureNativeProfileInitialized();
+        PulseNativeProfile.ensureInitialized();
 
         LinearLayout engineRow = new LinearLayout(activity);
         engineRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -92,7 +92,7 @@ public final class PulseEqualizerDialog {
             equalizer.invalidate();
         };
         nativeSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (checked) PulseNativeAudioProcessor.ensureNativeProfileInitialized();
+            if (checked) PulseNativeProfile.ensureInitialized();
             PulseSettings.nativeEngineEnabled.setValue(checked);
             updateEngineUi.run();
         });
