@@ -58,7 +58,6 @@ public final class PulseNativeAudioProcessorFactory {
             int length = existingArray == null ? 0 : Array.getLength(existingArray);
             int customCount = Math.max(0, length - 2);
 
-            app.ytpulse.extension.PulseNativeDiagnostics.factoryEntered(length, customCount);
             Log.i(TAG, "Factory entered: rawProcessors=" + length
                 + " inferredCustom=" + customCount);
 
