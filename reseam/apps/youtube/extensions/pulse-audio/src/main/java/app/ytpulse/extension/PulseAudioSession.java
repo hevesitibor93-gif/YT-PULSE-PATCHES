@@ -82,6 +82,7 @@ public final class PulseAudioSession {
             if (equalizer == null || bassBoost == null || loudnessEnhancer == null) {
                 createEffects();
             }
+            if (equalizer == null && bassBoost == null && loudnessEnhancer == null) return;
 
             // Configure every effect before enabling a newly-created or re-enabled chain.
             // This prevents a stale LoudnessEnhancer/BassBoost state from briefly reaching
@@ -157,5 +158,6 @@ public final class PulseAudioSession {
         equalizer = null;
         bassBoost = null;
         loudnessEnhancer = null;
+        effectsEnabled = false;
     }
 }
