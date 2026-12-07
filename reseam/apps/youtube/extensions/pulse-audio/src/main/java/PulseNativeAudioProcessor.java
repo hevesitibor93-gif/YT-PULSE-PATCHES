@@ -35,14 +35,17 @@ public final class PulseNativeAudioProcessor extends bnr {
     protected bno j(bno format) {
         if (format == null || format.b < 8000 || format.c < 1 || format.c > 8) {
             clearFormat();
+            app.ytpulse.extension.PulseNativeDiagnostics.rejectedFormat("invalid sample rate or channels");
             return bno.a;
         }
         if (format.d != 2 && format.d != 4) {
             clearFormat();
+            app.ytpulse.extension.PulseNativeDiagnostics.rejectedFormat("unsupported PCM encoding " + format.d);
             return bno.a;
         }
 
         sampleRate = format.b;
+        app.ytpulse.extension.PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
         Log.i(TAG, "FORMAT accepted: rate=" + format.b + " channels=" + format.c + " encoding=" + format.d);
         loggedFormat = true;
         channelCount = format.c;
@@ -83,6 +86,7 @@ public final class PulseNativeAudioProcessor extends bnr {
             return;
         }
 
+        app.ytpulse.extension.PulseNativeDiagnostics.pcmReceived(byteCount, frames, nativeActive);
         if (!loggedPcm) {
             Log.i(TAG, "PCM received: bytes=" + byteCount + " frames=" + frames + " nativeActive=" + nativeActive + " engine=" + PulseSettings.engineEnabled.getValue() + " native=" + PulseSettings.nativeEngineEnabled.getValue());
             loggedPcm = true;
@@ -136,6 +140,7 @@ public final class PulseNativeAudioProcessor extends bnr {
             // Preserve any incomplete trailing bytes exactly.
             while (input.hasRemaining()) output.put(input.get());
         } catch (Throwable error) {
+            app.ytpulse.extension.PulseNativeDiagnostics.error(error.toString());
             Log.e(TAG, "DSP processing failed; passing audio through", error);
             // Audio playback must continue even if a setting or filter update fails.
             output.clear();
