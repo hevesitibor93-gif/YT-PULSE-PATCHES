@@ -1,5 +1,8 @@
+import android.util.Log;
+
 /** Adds the PULSE processor without removing any existing custom processors. */
 public final class PulseNativeAudioProcessorFactory {
+    private static final String TAG = "YTPULSE_NATIVE";
     private PulseNativeAudioProcessorFactory() {}
 
     public static void configure(cbm builder) {
@@ -12,8 +15,12 @@ public final class PulseNativeAudioProcessorFactory {
 
             // Layw appends its two built-in processors after the caller-supplied array.
             int customCount = Math.max(0, all.length - 2);
+            Log.i(TAG, "Factory entered: rawProcessors=" + all.length + " inferredCustom=" + customCount);
             for (int i = 0; i < customCount; i++) {
-                if (all[i] instanceof PulseNativeAudioProcessor) return;
+                if (all[i] instanceof PulseNativeAudioProcessor) {
+                    Log.i(TAG, "Processor already present at index=" + i);
+                    return;
+                }
             }
 
             bnq[] expanded = new bnq[customCount + 1];
@@ -22,8 +29,10 @@ public final class PulseNativeAudioProcessorFactory {
             }
             expanded[customCount] = new PulseNativeAudioProcessor();
             builder.g = new Layw(expanded);
+            Log.i(TAG, "Processor injected: suppliedCount=" + expanded.length + " expectedTotalWithBuiltIns=" + (expanded.length + 2));
             PulseNativeAudioProcessor.ensureNativeProfileInitialized();
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            Log.e(TAG, "Processor injection failed", error);
             // A failed optional PULSE injection must never break YouTube playback.
         }
     }
