@@ -21,7 +21,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
     dependsOn(settingsPatch)
     layout(
-        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.nativeEngineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb, PulseSettings.subBassDb),
+        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.nativeEngineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb, PulseSettings.androidSubBassLevel, PulseSettings.subBassDb),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
         stored(PulseSettings.eq31),
         stored(PulseSettings.eq63),
@@ -33,6 +33,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.androidSubBassLevel),
         stored(PulseSettings.nativeProfileInitialized),
         stored(PulseSettings.nativeEq31),
         stored(PulseSettings.nativeEq63),
@@ -125,6 +126,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             PulseSettings.nativeEngineEnabled,
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
+            PulseSettings.androidSubBassLevel,
             PulseSettings.subBassDb,
         ),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
@@ -138,6 +140,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.androidSubBassLevel),
         stored(PulseSettings.nativeProfileInitialized),
         stored(PulseSettings.nativeEq31),
         stored(PulseSettings.nativeEq63),
