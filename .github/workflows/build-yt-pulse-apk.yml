@@ -5,6 +5,7 @@ on:
     branches:
       - reseam-port
       - pulse-audio-transition-fix
+      - pulse-native-dsp
     paths:
       - ".github/workflows/build-yt-pulse-apk.yml"
       - "reseam/**"
