@@ -63,7 +63,9 @@ public final class PulseEqualizerDialog {
         SeekBar subBassSlider = new SeekBar(activity);
         subBassSlider.setMax(48);
         subBassSlider.setProgress(Math.round(
-            PulseSettings.subBassDb.getValue().floatValue() * 2f
+            (PulseSettings.nativeEngineEnabled.getValue()
+                ? PulseSettings.subBassDb.getValue().floatValue()
+                : PulseSettings.androidSubBassLevel.getValue().floatValue()) * 2f
         ));
         TextView subBassValue = new TextView(activity);
         subBassValue.setTextColor(0xFF27C6D9);
@@ -82,13 +84,15 @@ public final class PulseEqualizerDialog {
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
             engineStatus.setText(nativeMode ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
-            subBassRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
+            subBassRow.setVisibility(View.VISIBLE);
             subBassLabel.setText("SUB BASS");
-            subBassValue.setText(String.format(java.util.Locale.US, "%.1f dB",
-                PulseSettings.subBassDb.getValue().floatValue()));
-            subBassSlider.setProgress(Math.round(
-                PulseSettings.subBassDb.getValue().floatValue() * 2f
-            ));
+            float subValue = nativeMode
+                ? PulseSettings.subBassDb.getValue().floatValue()
+                : PulseSettings.androidSubBassLevel.getValue().floatValue();
+            subBassValue.setText(nativeMode
+                ? String.format(java.util.Locale.US, "%.1f dB", subValue)
+                : String.format(java.util.Locale.US, "%.1f / 24", subValue));
+            subBassSlider.setProgress(Math.round(subValue * 2f));
             equalizer.invalidate();
         };
         nativeSwitch.setOnCheckedChangeListener((button, checked) -> {
@@ -99,9 +103,14 @@ public final class PulseEqualizerDialog {
         subBassSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (!fromUser) return;
-                float db = progress / 2f;
-                PulseSettings.subBassDb.setValue((double) db);
-                subBassValue.setText(String.format(java.util.Locale.US, "%.1f dB", db));
+                float value = progress / 2f;
+                if (PulseSettings.nativeEngineEnabled.getValue()) {
+                    PulseSettings.subBassDb.setValue((double) value);
+                    subBassValue.setText(String.format(java.util.Locale.US, "%.1f dB", value));
+                } else {
+                    PulseSettings.androidSubBassLevel.setValue((double) value);
+                    subBassValue.setText(String.format(java.util.Locale.US, "%.1f / 24", value));
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
