@@ -6,7 +6,10 @@ public final class PulseNativeAudioProcessorFactory {
     private PulseNativeAudioProcessorFactory() {}
 
     public static void configure(cbm builder) {
-        if (builder == null) return;
+        if (builder == null) {
+            app.ytpulse.extension.PulseNativeDiagnostics.error("AudioSink builder was null");
+            return;
+        }
         try {
             Layw current = builder.g;
             bnq[] all = current != null && current.b instanceof bnq[]
@@ -15,6 +18,7 @@ public final class PulseNativeAudioProcessorFactory {
 
             // Layw appends its two built-in processors after the caller-supplied array.
             int customCount = Math.max(0, all.length - 2);
+            app.ytpulse.extension.PulseNativeDiagnostics.factoryEntered(all.length, customCount);
             Log.i(TAG, "Factory entered: rawProcessors=" + all.length + " inferredCustom=" + customCount);
             for (int i = 0; i < customCount; i++) {
                 if (all[i] instanceof PulseNativeAudioProcessor) {
@@ -29,9 +33,11 @@ public final class PulseNativeAudioProcessorFactory {
             }
             expanded[customCount] = new PulseNativeAudioProcessor();
             builder.g = new Layw(expanded);
+            app.ytpulse.extension.PulseNativeDiagnostics.processorInjected(expanded.length);
             Log.i(TAG, "Processor injected: suppliedCount=" + expanded.length + " expectedTotalWithBuiltIns=" + (expanded.length + 2));
             PulseNativeAudioProcessor.ensureNativeProfileInitialized();
         } catch (Throwable error) {
+            app.ytpulse.extension.PulseNativeDiagnostics.error("factory: " + error.toString());
             Log.e(TAG, "Processor injection failed", error);
             // A failed optional PULSE injection must never break YouTube playback.
         }
