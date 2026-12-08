@@ -41,16 +41,22 @@ public final class PulseNativeAudioProcessorFactory {
 
             Field processorsField = null;
             if (current != null) {
+                // In YouTube 20.05.46, ayw stores its processor array in
+                // field b declared as Object, so inspect runtime values rather
+                // than the declared field type.
                 for (Field field : current.getClass().getDeclaredFields()) {
-                    Class<?> type = field.getType();
-                    if (type.isArray() && "bnq".equals(type.getComponentType().getName())) {
+                    field.setAccessible(true);
+                    Object value = field.get(current);
+                    if (value != null && value.getClass().isArray()
+                            && value.getClass().getComponentType() != null
+                            && "bnq".equals(value.getClass().getComponentType().getName())) {
                         processorsField = field;
                         break;
                     }
                 }
             }
             if (processorsField == null) {
-                throw new NoSuchFieldException("No bnq[] processor field found in "
+                throw new NoSuchFieldException("No runtime bnq[] processor value found in "
                     + chainClass.getName());
             }
             processorsField.setAccessible(true);
