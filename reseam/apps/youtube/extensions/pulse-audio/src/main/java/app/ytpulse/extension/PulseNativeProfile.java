@@ -36,15 +36,9 @@ public final class PulseNativeProfile {
         }
         // One-time gentle treble refinement for the Native DSP profile.
         if (!PulseSettings.nativeTrebleTuneApplied.getValue()) {
-            PulseSettings.nativeEq4k.setValue(
-                PulseSettings.nativeEq4k.getValue() + 0.5
-            );
-            PulseSettings.nativeEq8k.setValue(
-                PulseSettings.nativeEq8k.getValue() + 1.0
-            );
-            PulseSettings.nativeEq16k.setValue(
-                PulseSettings.nativeEq16k.getValue() + 0.5
-            );
+            PulseSettings.nativeEq4k.setValue(0.5);
+            PulseSettings.nativeEq8k.setValue(1.0);
+            PulseSettings.nativeEq16k.setValue(0.5);
             PulseSettings.nativeTrebleTuneApplied.setValue(true);
         }
     }
