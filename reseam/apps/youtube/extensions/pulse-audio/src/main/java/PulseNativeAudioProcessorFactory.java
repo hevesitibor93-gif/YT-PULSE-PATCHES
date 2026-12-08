@@ -78,7 +78,14 @@ public final class PulseNativeAudioProcessorFactory {
                 }
             }
 
-            Class<?> componentClass = processorsField.getType().getComponentType();
+            // The field is declared as Object in ayw, but its runtime value is bnq[].
+            // Field.getType().getComponentType() is therefore null; use the actual array class.
+            Class<?> componentClass = existingArray != null
+                ? existingArray.getClass().getComponentType()
+                : processorsField.getType().getComponentType();
+            if (componentClass == null || !componentClass.isInterface()) {
+                throw new IllegalStateException("Unable to resolve runtime audio processor component type");
+            }
             Object expanded = Array.newInstance(componentClass, customCount + 1);
             for (int i = 0; i < customCount; i++) {
                 Array.set(expanded, i, Array.get(existingArray, i));
