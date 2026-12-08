@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Normal release build: diagnostics UI removed; Native DSP treble tune enabled. -->
     <string name="pulse_engine">PULSE Engine</string>
     <string name="engine_enabled">Enable PULSE Engine</string>
     <string name="native_engine_enabled">Use PULSE Native DSP</string>
