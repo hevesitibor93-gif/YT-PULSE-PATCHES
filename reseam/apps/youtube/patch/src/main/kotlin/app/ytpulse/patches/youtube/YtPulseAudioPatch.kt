@@ -33,6 +33,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.nativeHarmonicEnhancement),
         stored(PulseSettings.nativeProfileInitialized),
         stored(PulseSettings.nativeTrebleTuneApplied),
         stored(PulseSettings.nativeEq31),
@@ -155,6 +156,21 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     )
 
     execute {
+        // Default-hide Shorts navigation and feed shelves in the bundled RVX preferences.
+        if (resources.exists("xml", "revanced_prefs")) {
+            resources.editXml("xml", "revanced_prefs") {
+                root.children.forEach { node ->
+                    if (node.tag == "SwitchPreference") {
+                        val key = node["android:key"]
+                        if (key == "revanced_hide_navigation_shorts_button" ||
+                            key == "revanced_hide_shorts_shelf") {
+                            node["android:defaultValue"] = "true"
+                        }
+                    }
+                }
+            }
+        }
+
         // Add our PCM processor to Media3's existing custom processor list.
         // The helper preserves any processors already supplied by other patches.
         audioSinkBuilderMethod.before {
