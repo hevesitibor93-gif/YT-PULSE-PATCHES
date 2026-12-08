@@ -25,8 +25,10 @@ public final class PulseNativeAudioProcessor implements bnq {
     private int encoding;
     private Biquad[][] eqFilters = new Biquad[0][];
     private Biquad[] subFilters = new Biquad[0];
+    private Biquad[] harmonicFilters = new Biquad[0];
     private final float[] currentEq = new float[10];
     private float currentSubBass;
+    private float currentHarmonicEnhancement = 0.25f;
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
     private boolean inputEnded;
@@ -59,14 +61,17 @@ public final class PulseNativeAudioProcessor implements bnq {
         encoding = format.d;
         eqFilters = new Biquad[channelCount][10];
         subFilters = new Biquad[channelCount];
+        harmonicFilters = new Biquad[channelCount];
         for (int channel = 0; channel < channelCount; channel++) {
             for (int band = 0; band < 10; band++) {
                 eqFilters[channel][band] = new Biquad();
             }
             subFilters[channel] = new Biquad();
+            harmonicFilters[channel] = new Biquad();
         }
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
+        currentHarmonicEnhancement = 0.25f;
         currentOutputGain = 1.0f;
         wasNativeActive = false;
         inputEnded = false;
@@ -168,8 +173,10 @@ public final class PulseNativeAudioProcessor implements bnq {
                     }
 
                     float boostedBass = subFilters[channel].process(processed);
-                    float bassDelta = boostedBass - processed;
-                    processed += softClipBassDelta(bassDelta);
+                    processed = boostedBass;
+                    float highBand = harmonicFilters[channel].process(processed);
+                    float shapedHighBand = (float) Math.tanh(highBand * 1.8f) / 1.8f;
+                    processed += (shapedHighBand - highBand) * currentHarmonicEnhancement * 0.30f;
 
                     processedSamples[sampleIndex++] = processed;
                     peak = Math.max(peak, Math.abs(processed));
@@ -183,12 +190,9 @@ public final class PulseNativeAudioProcessor implements bnq {
                 ? Math.min(requestedGain, 0.999f / peak)
                 : requestedGain;
 
-            // Fast attack prevents clipping; gradual release avoids abrupt level jumps.
-            if (peakGuardGain < currentOutputGain) {
-                currentOutputGain = peakGuardGain;
-            } else {
-                currentOutputGain += (peakGuardGain - currentOutputGain) * 0.12f;
-            }
+            // Apply one uniform gain to the entire PCM block. This is peak headroom,
+            // not compression: the waveform and its crest factor remain unchanged.
+            currentOutputGain = peakGuardGain;
 
             for (int i = 0; i < processedSamples.length; i++) {
                 float processed = processedSamples[i] * currentOutputGain;
@@ -237,6 +241,8 @@ public final class PulseNativeAudioProcessor implements bnq {
 
     private void updateFilters() {
         float[] targets = readNativeEq();
+        float targetHarmonic = Math.max(0f, Math.min(100f,
+            PulseSettings.nativeHarmonicEnhancement.getValue().floatValue())) / 100f;
         float targetSub = Math.max(0f, Math.min(24f,
             PulseSettings.subBassDb.getValue().floatValue()));
 
@@ -244,6 +250,7 @@ public final class PulseNativeAudioProcessor implements bnq {
             currentEq[band] += (targets[band] - currentEq[band]) * EQ_SMOOTHING;
         }
         currentSubBass += (targetSub - currentSubBass) * EQ_SMOOTHING;
+        currentHarmonicEnhancement += (targetHarmonic - currentHarmonicEnhancement) * EQ_SMOOTHING;
 
         for (int channel = 0; channel < channelCount; channel++) {
             for (int band = 0; band < 10; band++) {
@@ -254,6 +261,7 @@ public final class PulseNativeAudioProcessor implements bnq {
             subFilters[channel].setLowShelf(
                 sampleRate, SUB_BASS_FREQUENCY, currentSubBass
             );
+            harmonicFilters[channel].setHighPass(sampleRate, 3200f, 0.707f);
         }
     }
 
@@ -278,6 +286,7 @@ public final class PulseNativeAudioProcessor implements bnq {
         encoding = 0;
         eqFilters = new Biquad[0][];
         subFilters = new Biquad[0];
+        harmonicFilters = new Biquad[0];
         wasNativeActive = false;
     }
 
@@ -286,14 +295,7 @@ public final class PulseNativeAudioProcessor implements bnq {
             for (Biquad filter : channel) filter.reset();
         }
         for (Biquad filter : subFilters) filter.reset();
-    }
-
-    private static float softClipBassDelta(float value) {
-        float magnitude = Math.abs(value);
-        if (magnitude <= 0.55f) return value;
-        float limited = 0.55f + 0.34f
-            * (float) Math.tanh((magnitude - 0.55f) / 0.34f);
-        return Math.copySign(limited, value);
+        for (Biquad filter : harmonicFilters) filter.reset();
     }
 
     private static float softClipOutput(float value) {
@@ -328,6 +330,19 @@ public final class PulseNativeAudioProcessor implements bnq {
             b2 = (1.0 - alpha * a) / a0;
             a1 = (-2.0 * cos) / a0;
             a2 = (1.0 - alpha / a) / a0;
+        }
+
+        void setHighPass(int rate, float frequency, float q) {
+            if (frequency >= rate * 0.49f) { identity(); return; }
+            double w0 = 2.0 * Math.PI * frequency / rate;
+            double cos = Math.cos(w0);
+            double alpha = Math.sin(w0) / (2.0 * q);
+            double a0 = 1.0 + alpha;
+            b0 = ((1.0 + cos) * 0.5) / a0;
+            b1 = -(1.0 + cos) / a0;
+            b2 = ((1.0 + cos) * 0.5) / a0;
+            a1 = (-2.0 * cos) / a0;
+            a2 = (1.0 - alpha) / a0;
         }
 
         void setLowShelf(int rate, float frequency, float gainDb) {
