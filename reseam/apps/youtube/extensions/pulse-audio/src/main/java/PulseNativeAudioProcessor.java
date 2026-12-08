@@ -27,6 +27,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     private Biquad[] subFilters = new Biquad[0];
     private final float[] currentEq = new float[10];
     private float currentSubBass;
+    private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
     private boolean inputEnded;
     private ByteBuffer outputBuffer = EMPTY_BUFFER;
@@ -66,6 +67,7 @@ public final class PulseNativeAudioProcessor implements bnq {
         }
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
+        currentOutputGain = 1.0f;
         wasNativeActive = false;
         inputEnded = false;
         PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
@@ -97,6 +99,7 @@ public final class PulseNativeAudioProcessor implements bnq {
         clearFormat();
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
+        currentOutputGain = 1.0f;
         wasNativeActive = false;
         loggedPcm = false;
     }
@@ -148,6 +151,11 @@ public final class PulseNativeAudioProcessor implements bnq {
                 Log.i(TAG, "DSP active: SUB=" + PulseSettings.subBassDb.getValue());
             }
 
+            // Process the complete PCM block first so a transparent peak guard can
+            // preserve the waveform instead of soft-clipping individual samples.
+            float[] processedSamples = new float[frames * channelCount];
+            float peak = 0.0f;
+            int sampleIndex = 0;
             for (int frame = 0; frame < frames; frame++) {
                 for (int channel = 0; channel < channelCount; channel++) {
                     float sample = encoding == 2
@@ -162,15 +170,34 @@ public final class PulseNativeAudioProcessor implements bnq {
                     float boostedBass = subFilters[channel].process(processed);
                     float bassDelta = boostedBass - processed;
                     processed += softClipBassDelta(bassDelta);
-                    processed = softClipOutput(processed);
 
-                    if (encoding == 2) {
-                        int pcm = Math.round(processed * 32767.0f);
-                        pcm = Math.max(-32768, Math.min(32767, pcm));
-                        outputBuffer.putShort((short) pcm);
-                    } else {
-                        outputBuffer.putFloat(Math.max(-1.0f, Math.min(1.0f, processed)));
-                    }
+                    processedSamples[sampleIndex++] = processed;
+                    peak = Math.max(peak, Math.abs(processed));
+                }
+            }
+
+            float outputGainDb = Math.max(-12.0f, Math.min(12.0f,
+                PulseSettings.outputGainDb.getValue().floatValue()));
+            float requestedGain = (float) Math.pow(10.0, outputGainDb / 20.0);
+            float peakGuardGain = peak > 0.000001f
+                ? Math.min(requestedGain, 0.999f / peak)
+                : requestedGain;
+
+            // Fast attack prevents clipping; gradual release avoids abrupt level jumps.
+            if (peakGuardGain < currentOutputGain) {
+                currentOutputGain = peakGuardGain;
+            } else {
+                currentOutputGain += (peakGuardGain - currentOutputGain) * 0.12f;
+            }
+
+            for (int i = 0; i < processedSamples.length; i++) {
+                float processed = processedSamples[i] * currentOutputGain;
+                if (encoding == 2) {
+                    int pcm = Math.round(processed * 32767.0f);
+                    pcm = Math.max(-32768, Math.min(32767, pcm));
+                    outputBuffer.putShort((short) pcm);
+                } else {
+                    outputBuffer.putFloat(Math.max(-1.0f, Math.min(1.0f, processed)));
                 }
             }
 
