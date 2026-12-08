@@ -12,6 +12,12 @@ object PulseSettings : SettingsGroup(PulseStrings) {
     val nativeEngineEnabled by toggle(default = false, key = "native_engine_enabled", takesEffect = TakesEffect.IMMEDIATELY)
     val nativeProfileInitialized by toggle(default = false, key = "native_profile_initialized", takesEffect = TakesEffect.IMMEDIATELY)
     val nativeTrebleTuneApplied by toggle(default = false, key = "native_treble_tune_applied", takesEffect = TakesEffect.IMMEDIATELY)
+    val nativeHarmonicEnhancement by number(
+        default = 25.0,
+        key = "native_harmonic_enhancement",
+        slider = Slider(0.0, 100.0, 1.0, "%", dialog = false),
+        takesEffect = TakesEffect.IMMEDIATELY,
+    )
     val subBassDb by number(
         default = 0.0,
         key = "sub_bass_db",
