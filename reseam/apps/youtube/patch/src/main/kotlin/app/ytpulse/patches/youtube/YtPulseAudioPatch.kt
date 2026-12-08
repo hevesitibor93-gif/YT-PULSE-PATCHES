@@ -21,7 +21,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
     dependsOn(settingsPatch)
     layout(
-        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb),
+        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.nativeEngineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb, PulseSettings.androidSubBassLevel, PulseSettings.subBassDb),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
         stored(PulseSettings.eq31),
         stored(PulseSettings.eq63),
@@ -33,6 +33,18 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.nativeProfileInitialized),
+        stored(PulseSettings.nativeTrebleTuneApplied),
+        stored(PulseSettings.nativeEq31),
+        stored(PulseSettings.nativeEq63),
+        stored(PulseSettings.nativeEq125),
+        stored(PulseSettings.nativeEq250),
+        stored(PulseSettings.nativeEq500),
+        stored(PulseSettings.nativeEq1k),
+        stored(PulseSettings.nativeEq2k),
+        stored(PulseSettings.nativeEq4k),
+        stored(PulseSettings.nativeEq8k),
+        stored(PulseSettings.nativeEq16k),
     )
     install {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
@@ -95,7 +107,13 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
     then { opcode(Opcode.MOVE_RESULT) }
 }
 
-/** Connects the PULSE audio-effects engine and native player settings flyout. */
+/** Media3 DefaultAudioSink builder. Its g field carries the AudioProcessor chain. */
+private val audioSinkBuilderMethod = klass("Lcbm;").method("a") {
+    params()
+    returns("Lcbt;")
+}
+
+/** Connects the PULSE Android and Native DSP engines to the player. */
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
@@ -105,8 +123,11 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         section(
             PulseStrings.pulseEngine,
             PulseSettings.engineEnabled,
+            PulseSettings.nativeEngineEnabled,
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
+            PulseSettings.androidSubBassLevel,
+            PulseSettings.subBassDb,
         ),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
         stored(PulseSettings.eq31),
@@ -119,9 +140,32 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.nativeProfileInitialized),
+        stored(PulseSettings.nativeTrebleTuneApplied),
+        stored(PulseSettings.nativeEq31),
+        stored(PulseSettings.nativeEq63),
+        stored(PulseSettings.nativeEq125),
+        stored(PulseSettings.nativeEq250),
+        stored(PulseSettings.nativeEq500),
+        stored(PulseSettings.nativeEq1k),
+        stored(PulseSettings.nativeEq2k),
+        stored(PulseSettings.nativeEq4k),
+        stored(PulseSettings.nativeEq8k),
+        stored(PulseSettings.nativeEq16k),
     )
 
     execute {
+        // Add our PCM processor to Media3's existing custom processor list.
+        // The helper preserves any processors already supplied by other patches.
+        audioSinkBuilderMethod.before {
+            callStatic(
+                "PulseNativeAudioProcessorFactory",
+                "configure",
+                "(Ljava/lang/Object;)V",
+                thisObject,
+            )
+        }
+
         onAction(PulseSettings.equalizerControl) {
             callStatic(
                 "app.ytpulse.extension.PulseEqualizerDialog",
