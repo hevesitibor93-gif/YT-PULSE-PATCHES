@@ -161,12 +161,17 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         // Default-hide Shorts navigation and feed shelves in the bundled RVX preferences.
         if (resources.exists("xml", "revanced_prefs")) {
             resources.editXml("xml", "revanced_prefs") {
-                root.findByTag("SwitchPreference").forEach { node ->
-                    val key = node["android:key"]
-                    if (key == "revanced_hide_navigation_shorts_button" ||
-                        key == "revanced_hide_shorts_shelf") {
-                        node["android:defaultValue"] = "true"
+                val pendingNodes = root.children.toMutableList()
+                while (pendingNodes.isNotEmpty()) {
+                    val node = pendingNodes.removeAt(0)
+                    if (node.tag == "SwitchPreference") {
+                        val key = node["android:key"]
+                        if (key == "revanced_hide_navigation_shorts_button" ||
+                            key == "revanced_hide_shorts_shelf") {
+                            node["android:defaultValue"] = "true"
+                        }
                     }
+                    pendingNodes.addAll(node.children)
                 }
             }
         }
