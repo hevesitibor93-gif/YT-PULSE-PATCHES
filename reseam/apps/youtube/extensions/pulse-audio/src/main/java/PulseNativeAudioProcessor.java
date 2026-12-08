@@ -176,7 +176,7 @@ public final class PulseNativeAudioProcessor implements bnq {
                     processed = boostedBass;
                     float highBand = harmonicFilters[channel].process(processed);
                     float shapedHighBand = (float) Math.tanh(highBand * 1.8f) / 1.8f;
-                    processed += (shapedHighBand - highBand) * currentHarmonicEnhancement * 0.30f;
+                    processed += (shapedHighBand - highBand) * currentHarmonicEnhancement * 0.45f;
 
                     processedSamples[sampleIndex++] = processed;
                     peak = Math.max(peak, Math.abs(processed));
@@ -241,8 +241,10 @@ public final class PulseNativeAudioProcessor implements bnq {
 
     private void updateFilters() {
         float[] targets = readNativeEq();
-        float targetHarmonic = Math.max(0f, Math.min(100f,
+        float harmonicLevel = Math.max(0f, Math.min(100f,
             PulseSettings.nativeHarmonicEnhancement.getValue().floatValue())) / 100f;
+        // A perceptual curve makes the lower half of the slider meaningfully responsive.
+        float targetHarmonic = (float) Math.sqrt(harmonicLevel);
         float targetSub = Math.max(0f, Math.min(24f,
             PulseSettings.subBassDb.getValue().floatValue()));
 
