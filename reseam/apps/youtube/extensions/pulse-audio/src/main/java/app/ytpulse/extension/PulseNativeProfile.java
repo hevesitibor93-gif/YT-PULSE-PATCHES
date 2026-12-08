@@ -17,7 +17,7 @@ public final class PulseNativeProfile {
     }
 
     public static synchronized void ensureInitialized() {
-        if (PulseSettings.nativeProfileInitialized.getValue()) return;
+        if (!PulseSettings.nativeProfileInitialized.getValue()) {
         PulseSettings.nativeEq31.setValue(PulseSettings.eq31.getValue());
         PulseSettings.nativeEq63.setValue(PulseSettings.eq63.getValue());
         PulseSettings.nativeEq125.setValue(PulseSettings.eq125.getValue());
@@ -33,5 +33,19 @@ public final class PulseNativeProfile {
             PulseSettings.bassGainDb.getValue()));
         PulseSettings.subBassDb.setValue(initialSubBass);
         PulseSettings.nativeProfileInitialized.setValue(true);
+        }
+        // One-time gentle treble refinement for the Native DSP profile.
+        if (!PulseSettings.nativeTrebleTuneApplied.getValue()) {
+            PulseSettings.nativeEq4k.setValue(
+                PulseSettings.nativeEq4k.getValue() + 0.5
+            );
+            PulseSettings.nativeEq8k.setValue(
+                PulseSettings.nativeEq8k.getValue() + 1.0
+            );
+            PulseSettings.nativeEq16k.setValue(
+                PulseSettings.nativeEq16k.getValue() + 0.5
+            );
+            PulseSettings.nativeTrebleTuneApplied.setValue(true);
+        }
     }
 }
