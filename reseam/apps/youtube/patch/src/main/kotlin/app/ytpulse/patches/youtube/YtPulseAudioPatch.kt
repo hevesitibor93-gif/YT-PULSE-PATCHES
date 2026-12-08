@@ -142,6 +142,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.nativeHarmonicEnhancement),
         stored(PulseSettings.nativeProfileInitialized),
         stored(PulseSettings.nativeTrebleTuneApplied),
         stored(PulseSettings.nativeEq31),
