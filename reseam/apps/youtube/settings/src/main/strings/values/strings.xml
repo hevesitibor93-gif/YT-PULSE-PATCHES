@@ -6,6 +6,7 @@
     <string name="native_engine_enabled">Use PULSE Native DSP</string>
     <string name="native_profile_initialized">Native profile initialized</string>
     <string name="native_treble_tune_applied">Native treble refinement applied</string>
+    <string name="native_harmonic_enhancement">Native Harmonic Enhancement</string>
     <string name="sub_bass_db">Native SUB BASS (0–24 dB)</string>
     <string name="android_sub_bass_level">Android SUB BASS intensity (0–24)</string>
     <string name="output_gain_db">Output gain</string>
