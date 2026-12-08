@@ -81,10 +81,47 @@ public final class PulseEqualizerDialog {
         subBassRow.addView(subBassValue);
         content.addView(subBassRow);
 
+        LinearLayout harmonicRow = new LinearLayout(activity);
+        harmonicRow.setOrientation(LinearLayout.HORIZONTAL);
+        harmonicRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView harmonicLabel = new TextView(activity);
+        harmonicLabel.setText("HARMONIC");
+        harmonicLabel.setTextColor(Color.WHITE);
+        harmonicLabel.setTextSize(12f);
+        SeekBar harmonicSlider = new SeekBar(activity);
+        harmonicSlider.setMax(100);
+        harmonicSlider.setProgress(Math.round(
+            PulseSettings.nativeHarmonicEnhancement.getValue().floatValue()
+        ));
+        TextView harmonicValue = new TextView(activity);
+        harmonicValue.setTextColor(0xFF27C6D9);
+        harmonicValue.setTextSize(12f);
+        harmonicValue.setMinWidth(dp(activity, 42));
+        harmonicValue.setGravity(Gravity.END);
+        harmonicRow.addView(harmonicLabel, new LinearLayout.LayoutParams(
+            dp(activity, 78), LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+        harmonicRow.addView(harmonicSlider, new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+        ));
+        harmonicRow.addView(harmonicValue);
+        content.addView(harmonicRow);
+        harmonicSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                PulseSettings.nativeHarmonicEnhancement.setValue((double) progress);
+                harmonicValue.setText(progress + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
             engineStatus.setText(nativeMode ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
             subBassRow.setVisibility(View.VISIBLE);
+            harmonicRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
+            harmonicValue.setText(Math.round(PulseSettings.nativeHarmonicEnhancement.getValue().floatValue()) + "%");
             subBassLabel.setText("SUB BASS");
             float subValue = nativeMode
                 ? PulseSettings.subBassDb.getValue().floatValue()
