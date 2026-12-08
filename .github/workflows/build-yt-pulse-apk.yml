@@ -5,9 +5,6 @@ on:
     branches:
       - reseam-port
       - pulse-smart-recommendations
-    paths:
-      - ".github/workflows/build-yt-pulse-apk.yml"
-      - "reseam/**"
   workflow_dispatch:
 
 permissions:
