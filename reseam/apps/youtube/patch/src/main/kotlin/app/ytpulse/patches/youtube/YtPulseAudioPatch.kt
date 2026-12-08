@@ -34,6 +34,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
         stored(PulseSettings.nativeProfileInitialized),
+        stored(PulseSettings.nativeTrebleTuneApplied),
         stored(PulseSettings.nativeEq31),
         stored(PulseSettings.nativeEq63),
         stored(PulseSettings.nativeEq125),
