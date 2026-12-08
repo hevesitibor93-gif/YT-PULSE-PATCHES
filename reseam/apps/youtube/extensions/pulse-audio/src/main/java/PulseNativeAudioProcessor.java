@@ -4,15 +4,19 @@ import android.util.Log;
 import app.ytpulse.settings.PulseSettings;
 
 /**
- * PULSE's own Media3 AudioProcessor. It receives decoded PCM directly in the
- * DefaultAudioSink chain; it does not use Android AudioEffect EQ objects.
+ * PULSE Native PCM processor.
+ *
+ * In YouTube 20.05.46, bnq is the Media3 AudioProcessor interface.
+ * Do not extend bnr: that is an unrelated obfuscated application class.
  */
-public final class PulseNativeAudioProcessor extends bnr {
+public final class PulseNativeAudioProcessor implements bnq {
     private static final float[] FREQUENCIES = {
         31.5f, 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f
     };
     private static final float SUB_BASS_FREQUENCY = 38f;
     private static final float EQ_SMOOTHING = 0.22f;
+    private static final ByteBuffer EMPTY_BUFFER =
+        ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder());
 
     private int sampleRate;
     private int channelCount;
@@ -22,32 +26,32 @@ public final class PulseNativeAudioProcessor extends bnr {
     private final float[] currentEq = new float[10];
     private float currentSubBass;
     private boolean wasNativeActive;
-    private static volatile boolean loggedFormat;
+    private boolean inputEnded;
+    private ByteBuffer outputBuffer = EMPTY_BUFFER;
     private static volatile boolean loggedPcm;
     private static final String TAG = "YTPULSE_NATIVE";
 
-    public PulseNativeAudioProcessor() {
-        super();
+    /** AudioProcessor.getOutputDurationUs: PULSE does not change the sample count. */
+    @Override
+    public long a(long durationUs) {
+        return durationUs;
     }
 
-    /** Keep the sink's PCM format unchanged; only standard PCM16 and float are processed. */
+    /** AudioProcessor.configure. */
     @Override
-    protected bno j(bno format) {
+    public bno b(bno format) {
         if (format == null || format.b < 8000 || format.c < 1 || format.c > 8) {
             clearFormat();
-            app.ytpulse.extension.PulseNativeDiagnostics.rejectedFormat("invalid sample rate or channels");
+            PulseNativeDiagnostics.rejectedFormat("invalid sample rate or channels");
             return bno.a;
         }
         if (format.d != 2 && format.d != 4) {
             clearFormat();
-            app.ytpulse.extension.PulseNativeDiagnostics.rejectedFormat("unsupported PCM encoding " + format.d);
+            PulseNativeDiagnostics.rejectedFormat("unsupported PCM encoding " + format.d);
             return bno.a;
         }
 
         sampleRate = format.b;
-        app.ytpulse.extension.PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
-        Log.i(TAG, "FORMAT accepted: rate=" + format.b + " channels=" + format.c + " encoding=" + format.d);
-        loggedFormat = true;
         channelCount = format.c;
         encoding = format.d;
         eqFilters = new Biquad[channelCount][10];
@@ -61,52 +65,85 @@ public final class PulseNativeAudioProcessor extends bnr {
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
         wasNativeActive = false;
+        inputEnded = false;
+        PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
+        Log.i(TAG, "FORMAT accepted: rate=" + format.b
+            + " channels=" + format.c + " encoding=" + format.d);
         return format;
     }
 
+    /** AudioProcessor.getOutput. */
+    @Override
+    public ByteBuffer c() {
+        ByteBuffer result = outputBuffer;
+        outputBuffer = EMPTY_BUFFER;
+        return result;
+    }
+
+    /** AudioProcessor.flush. */
+    @Override
+    public void d() {
+        outputBuffer = EMPTY_BUFFER;
+        inputEnded = false;
+        resetFilterState();
+    }
+
+    /** AudioProcessor.reset. */
+    @Override
+    public void e() {
+        d();
+        clearFormat();
+        for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
+        currentSubBass = 0f;
+        wasNativeActive = false;
+        loggedPcm = false;
+    }
+
+    /** AudioProcessor.queueInput. */
     @Override
     public void f(ByteBuffer input) {
         if (input == null || !input.hasRemaining() || !h()) return;
 
+        final ByteBuffer original = input.duplicate();
         final int bytesPerSample = encoding == 2 ? 2 : 4;
         final int frameSize = bytesPerSample * channelCount;
         final int byteCount = input.remaining();
         final int frames = byteCount / frameSize;
-        final ByteBuffer output = k(byteCount);
-        output.order(ByteOrder.nativeOrder());
+        outputBuffer = ByteBuffer.allocateDirect(byteCount).order(ByteOrder.nativeOrder());
 
         final boolean nativeActive;
         try {
             nativeActive = PulseSettings.engineEnabled.getValue()
                 && PulseSettings.nativeEngineEnabled.getValue()
-                && app.ytpulse.extension.PulseNativeProfile.isNativeReady();
+                && PulseNativeProfile.isNativeReady();
         } catch (Throwable ignored) {
-            output.put(input);
-            output.flip();
+            outputBuffer.put(input);
+            outputBuffer.flip();
             return;
         }
 
-        app.ytpulse.extension.PulseNativeDiagnostics.pcmReceived(byteCount, frames, nativeActive);
+        PulseNativeDiagnostics.pcmReceived(byteCount, frames, nativeActive);
         if (!loggedPcm) {
-            Log.i(TAG, "PCM received: bytes=" + byteCount + " frames=" + frames + " nativeActive=" + nativeActive + " engine=" + PulseSettings.engineEnabled.getValue() + " native=" + PulseSettings.nativeEngineEnabled.getValue());
+            Log.i(TAG, "PCM received: bytes=" + byteCount + " frames="
+                + frames + " nativeActive=" + nativeActive);
             loggedPcm = true;
         }
 
         if (!nativeActive) {
             wasNativeActive = false;
-            output.put(input);
-            output.flip();
+            outputBuffer.put(input);
+            outputBuffer.flip();
             return;
         }
 
         try {
-            ensureNativeProfileInitialized();
+            PulseNativeAudioProcessor.ensureNativeProfileInitialized();
             updateFilters();
-            if (wasNativeActive == false) Log.i(TAG, "DSP active: EQ31=" + PulseSettings.nativeEq31.getValue() + " EQ1k=" + PulseSettings.nativeEq1k.getValue() + " EQ16k=" + PulseSettings.nativeEq16k.getValue() + " SUB=" + PulseSettings.subBassDb.getValue());
 
             if (!wasNativeActive) {
                 resetFilterState();
                 wasNativeActive = true;
+                Log.i(TAG, "DSP active: SUB=" + PulseSettings.subBassDb.getValue());
             }
 
             for (int frame = 0; frame < frames; frame++) {
@@ -120,8 +157,6 @@ public final class PulseNativeAudioProcessor extends bnr {
                         processed = eqFilters[channel][band].process(processed);
                     }
 
-                    // The extra low-frequency energy is saturated independently.
-                    // Midrange and treble are never attenuated by a broadband compressor.
                     float boostedBass = subFilters[channel].process(processed);
                     float bassDelta = boostedBass - processed;
                     processed += softClipBassDelta(bassDelta);
@@ -130,24 +165,45 @@ public final class PulseNativeAudioProcessor extends bnr {
                     if (encoding == 2) {
                         int pcm = Math.round(processed * 32767.0f);
                         pcm = Math.max(-32768, Math.min(32767, pcm));
-                        output.putShort((short) pcm);
+                        outputBuffer.putShort((short) pcm);
                     } else {
-                        output.putFloat(Math.max(-1.0f, Math.min(1.0f, processed)));
+                        outputBuffer.putFloat(Math.max(-1.0f, Math.min(1.0f, processed)));
                     }
                 }
             }
 
-            // Preserve any incomplete trailing bytes exactly.
-            while (input.hasRemaining()) output.put(input.get());
+            while (input.hasRemaining()) outputBuffer.put(input.get());
         } catch (Throwable error) {
-            app.ytpulse.extension.PulseNativeDiagnostics.error(error.toString());
+            PulseNativeDiagnostics.error(error.toString());
             Log.e(TAG, "DSP processing failed; passing audio through", error);
-            // Audio playback must continue even if a setting or filter update fails.
-            output.clear();
-            input.position(input.limit() - byteCount);
-            output.put(input);
+            outputBuffer.clear();
+            outputBuffer.put(original);
+            input.position(input.limit());
         }
-        output.flip();
+        outputBuffer.flip();
+    }
+
+    /** AudioProcessor.queueEndOfStream. */
+    @Override
+    public void g() {
+        inputEnded = true;
+    }
+
+    /** AudioProcessor.isActive. */
+    @Override
+    public boolean h() {
+        return sampleRate > 0 && channelCount > 0
+            && (encoding == 2 || encoding == 4);
+    }
+
+    /** AudioProcessor.isEnded. */
+    @Override
+    public boolean i() {
+        return inputEnded && !outputBuffer.hasRemaining();
+    }
+
+    public static synchronized void ensureNativeProfileInitialized() {
+        PulseNativeProfile.ensureInitialized();
     }
 
     private void updateFilters() {
@@ -187,16 +243,13 @@ public final class PulseNativeAudioProcessor extends bnr {
         };
     }
 
-    public static synchronized void ensureNativeProfileInitialized() {
-        app.ytpulse.extension.PulseNativeProfile.ensureInitialized();
-    }
-
     private void clearFormat() {
         sampleRate = 0;
         channelCount = 0;
         encoding = 0;
         eqFilters = new Biquad[0][];
         subFilters = new Biquad[0];
+        wasNativeActive = false;
     }
 
     private void resetFilterState() {
@@ -204,17 +257,6 @@ public final class PulseNativeAudioProcessor extends bnr {
             for (Biquad filter : channel) filter.reset();
         }
         for (Biquad filter : subFilters) filter.reset();
-    }
-
-    @Override
-    protected void l() {
-        resetFilterState();
-    }
-
-    @Override
-    protected void n() {
-        clearFormat();
-        resetFilterState();
     }
 
     private static float softClipBassDelta(float value) {
@@ -268,7 +310,7 @@ public final class PulseNativeAudioProcessor extends bnr {
             double w0 = 2.0 * Math.PI * frequency / rate;
             double cos = Math.cos(w0);
             double sin = Math.sin(w0);
-            double alpha = sin * 0.5 * Math.sqrt((a + 1.0 / a) * 0.0 + 2.0);
+            double alpha = sin * 0.5 * Math.sqrt(2.0);
             double beta = 2.0 * Math.sqrt(a) * alpha;
             double a0 = (a + 1.0) + (a - 1.0) * cos + beta;
             b0 = a * ((a + 1.0) - (a - 1.0) * cos + beta) / a0;
@@ -301,4 +343,3 @@ public final class PulseNativeAudioProcessor extends bnr {
         }
     }
 }
-// Native DSP Beta validation build: processor behavior is intentionally unchanged pending runtime-chain verification.
