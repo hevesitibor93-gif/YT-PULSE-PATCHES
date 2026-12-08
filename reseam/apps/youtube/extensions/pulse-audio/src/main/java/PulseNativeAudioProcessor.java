@@ -2,6 +2,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import android.util.Log;
 import app.ytpulse.settings.PulseSettings;
+import app.ytpulse.extension.PulseNativeDiagnostics;
+import app.ytpulse.extension.PulseNativeProfile;
 
 /**
  * PULSE Native PCM processor.
