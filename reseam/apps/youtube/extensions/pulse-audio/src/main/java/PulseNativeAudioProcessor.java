@@ -130,7 +130,7 @@ public final class PulseNativeAudioProcessor extends bnr {
                     processed = boostedBass;
                     float highBand = harmonicFilters[channel].process(processed);
                     float shapedHighBand = (float) Math.tanh(highBand * 1.8f) / 1.8f;
-                    processed += (shapedHighBand - highBand) * currentHarmonicEnhancement * 0.45f;
+                    processed += (shapedHighBand - highBand) * currentHarmonicEnhancement * 0.90f;
 
                     processedSamples[sampleIndex++] = processed;
                     peak = Math.max(peak, Math.abs(processed));
