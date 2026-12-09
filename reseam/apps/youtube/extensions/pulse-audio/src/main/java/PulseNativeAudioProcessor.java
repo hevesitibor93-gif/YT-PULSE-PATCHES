@@ -33,6 +33,8 @@ public final class PulseNativeAudioProcessor implements bnq {
     private boolean wasNativeActive;
     private boolean inputEnded;
     private ByteBuffer outputBuffer = EMPTY_BUFFER;
+    // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
+    private float[] processingSamples = new float[0];
     private static volatile boolean loggedPcm;
     private static final String TAG = "YTPULSE_NATIVE";
 
@@ -107,6 +109,7 @@ public final class PulseNativeAudioProcessor implements bnq {
         currentOutputGain = 1.0f;
         wasNativeActive = false;
         loggedPcm = false;
+        processingSamples = new float[0];
     }
 
     /** AudioProcessor.queueInput. */
@@ -158,7 +161,11 @@ public final class PulseNativeAudioProcessor implements bnq {
 
             // Process the complete PCM block first so a transparent peak guard can
             // preserve the waveform instead of soft-clipping individual samples.
-            float[] processedSamples = new float[frames * channelCount];
+            final int requiredSamples = frames * channelCount;
+        if (processingSamples.length < requiredSamples) {
+            processingSamples = new float[requiredSamples];
+        }
+        float[] processedSamples = processingSamples;
             float peak = 0.0f;
             int sampleIndex = 0;
             for (int frame = 0; frame < frames; frame++) {
