@@ -162,10 +162,10 @@ public final class PulseNativeAudioProcessor implements bnq {
             // Process the complete PCM block first so a transparent peak guard can
             // preserve the waveform instead of soft-clipping individual samples.
             final int requiredSamples = frames * channelCount;
-        if (processingSamples.length < requiredSamples) {
-            processingSamples = new float[requiredSamples];
-        }
-        float[] processedSamples = processingSamples;
+            if (processingSamples.length < requiredSamples) {
+                processingSamples = new float[requiredSamples];
+            }
+            float[] processedSamples = processingSamples;
             float peak = 0.0f;
             int sampleIndex = 0;
             for (int frame = 0; frame < frames; frame++) {
@@ -201,7 +201,9 @@ public final class PulseNativeAudioProcessor implements bnq {
             // not compression: the waveform and its crest factor remain unchanged.
             currentOutputGain = peakGuardGain;
 
-            for (int i = 0; i < processedSamples.length; i++) {
+            // The reusable array may be larger than this PCM block. Write only
+            // the samples produced by the current input, never stale tail data.
+            for (int i = 0; i < requiredSamples; i++) {
                 float processed = processedSamples[i] * currentOutputGain;
                 if (encoding == 2) {
                     int pcm = Math.round(processed * 32767.0f);
