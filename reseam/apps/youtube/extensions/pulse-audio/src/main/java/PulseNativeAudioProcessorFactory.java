@@ -68,29 +68,22 @@ public final class PulseNativeAudioProcessorFactory {
                     + length);
             }
             int customCount = length - 2;
-            Object silenceSkippingProcessor = Array.get(existingArray, length - 2);
-            Object sonicProcessor = Array.get(existingArray, length - 1);
 
             Log.i(TAG, "Factory entered: rawProcessors=" + length
-                + " inferredCustom=" + customCount
-                + " preservingBuiltIns=true");
+                + " inferredCustom=" + customCount);
 
             Class<?> processorClass = Class.forName("PulseNativeAudioProcessor", true, loader);
-            if (existingArray != null) {
-                for (int i = 0; i < customCount; i++) {
-                    Object item = Array.get(existingArray, i);
-                    if (item != null && processorClass.isInstance(item)) {
-                        Log.i(TAG, "Processor already present at index=" + i);
-                        return;
-                    }
+            for (int i = 0; i < customCount; i++) {
+                Object item = Array.get(existingArray, i);
+                if (item != null && processorClass.isInstance(item)) {
+                    Log.i(TAG, "Processor already present at index=" + i);
+                    return;
                 }
             }
 
-            // The field is declared as Object in ayw, but its runtime value is bnq[].
-            // Field.getType().getComponentType() is therefore null; use the actual array class.
-            Class<?> componentClass = existingArray != null
-                ? existingArray.getClass().getComponentType()
-                : processorsField.getType().getComponentType();
+            // The array's runtime component type is bnq, even though the
+            // containing field is declared as Object in this YouTube build.
+            Class<?> componentClass = existingArray.getClass().getComponentType();
             if (componentClass == null || !componentClass.isInterface()) {
                 throw new IllegalStateException("Unable to resolve runtime audio processor component type");
             }
@@ -101,26 +94,12 @@ public final class PulseNativeAudioProcessorFactory {
             Object processor = processorClass.getDeclaredConstructor().newInstance();
             Array.set(expanded, customCount, processor);
 
-            // Preserve the exact existing built-in instances. The one-argument
-            // DefaultAudioProcessorChain constructor creates fresh silence-skip
-            // and Sonic processors, which can disturb the player's EOS/clock state.
-            Object replacement = null;
-            for (Constructor<?> candidate : chainClass.getDeclaredConstructors()) {
-                Class<?>[] parameters = candidate.getParameterTypes();
-                if (parameters.length == 3
-                        && parameters[0].isInstance(expanded)
-                        && parameters[1].isInstance(silenceSkippingProcessor)
-                        && parameters[2].isInstance(sonicProcessor)) {
-                    candidate.setAccessible(true);
-                    replacement = candidate.newInstance(
-                        expanded, silenceSkippingProcessor, sonicProcessor);
-                    break;
-                }
-            }
-            if (replacement == null) {
-                throw new NoSuchMethodException(
-                    "No three-argument chain constructor found to preserve existing built-ins");
-            }
+            // Use the exact one-argument bnq[] constructor present in the
+            // inspected YouTube 20.05.46 chain class. Never select an arbitrary
+            // three-Object constructor from this heavily overloaded class.
+            Constructor<?> chainConstructor = chainClass.getDeclaredConstructor(expanded.getClass());
+            chainConstructor.setAccessible(true);
+            Object replacement = chainConstructor.newInstance(expanded);
             chainField.set(builder, replacement);
 
             app.ytpulse.extension.PulseNativeDiagnostics.processorInjected(customCount + 1);
