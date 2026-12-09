@@ -118,7 +118,7 @@ jobs:
           name: YT-PULSE-SOURCE-PLAYER-LAYOUTS
           path: output/source-layout-inspection/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 30
 
       - name: Install Reseam CLI and generate bundle signing key
         id: reseam
@@ -225,10 +225,10 @@ jobs:
           echo "Verified launcher icon resource ID: $ICON_ID"
           echo "Verified: application manifest points to the generated neon YT PULSE drawable."
 
-      - name: Upload YT PULSE test build
+      - name: Upload YT PULSE 21.45.90 APK
         uses: actions/upload-artifact@v4
         with:
-          name: YT-PULSE-21.45.90-RVX-TEST
+          name: YT-PULSE-21.45.90-APK
           path: output/YT-PULSE-21.45.90.apk
           if-no-files-found: error
           retention-days: 7
