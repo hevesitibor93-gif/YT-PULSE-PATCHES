@@ -74,7 +74,7 @@ jobs:
           test -n "$SOURCE_URL"
           echo "::add-mask::$SOURCE_URL"
           mkdir -p input
-          curl --fail --location --silent --show-error --retry 2 "$SOURCE_URL" -o input/youtube-21.45.90.apkm
+          curl --fail --location --silent --show-error "$SOURCE_URL" -o input/youtube-21.45.90.apkm
           test -s input/youtube-21.45.90.apkm
           sha256sum input/youtube-21.45.90.apkm | tee input/source-sha256.txt
 
