@@ -1,11 +1,12 @@
 name: Build YT PULSE patched APK
 
 on:
-  push:
-    branches:
-      - reseam-port
-      - pulse-smart-recommendations
   workflow_dispatch:
+    inputs:
+      source_url:
+        description: "Single-use Dropbox download URL for the verified YouTube 21.45.90 APKM"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -65,37 +66,38 @@ jobs:
           } > "$GENERATED"
           test -s "$GENERATED"
 
-      - name: Download verified YouTube 20.05.46 ARM64 source artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: YT-PULSE-YOUTUBE-20.05.46-ARM64-SOURCE
-          path: input
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: 47577030470
-
-      - name: Verify source APK set
+      - name: Download and verify YouTube 21.45.90 APKM
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
         run: |
-          test -s input/youtube-20.05.46-arm64.apks
-          unzip -t input/youtube-20.05.46-arm64.apks
-          mkdir -p source-check
-          unzip -o input/youtube-20.05.46-arm64.apks -d source-check >/dev/null
-          test -s source-check/base.apk
-          test -s source-check/split_config.arm64_v8a.apk
-          test -s source-check/split_config.hu.apk
-          test -s source-check/split_config.xxhdpi.apk
+          set -euo pipefail
+          mkdir -p input input/apkm
+          test -n "$SOURCE_URL"
+          echo "::add-mask::$SOURCE_URL"
+          curl --fail --location --retry 2 --output input/youtube-21.45.90.apkm "$SOURCE_URL"
+          echo "d8f9e68d390f19f5214f50256955fa05  input/youtube-21.45.90.apkm" | md5sum --check
+          echo "4a071b9828674687f33f96d08bcfda5fcb906f53  input/youtube-21.45.90.apkm" | sha1sum --check
+          echo "cd5fc76aa53671e6ae7c2ab8083ba16a82c1f357d355236030fae02c5b33f453  input/youtube-21.45.90.apkm" | sha256sum --check
+          unzip -t input/youtube-21.45.90.apkm
+          unzip -q input/youtube-21.45.90.apkm -d input/apkm
+          test -s input/apkm/base.apk
+          test -s input/apkm/split_config.arm64_v8a.apk
+          test -s input/apkm/split_config.hu.apk
+          test -s input/apkm/split_config.xxhdpi.apk
+          (cd input/apkm && zip -q ../youtube-21.45.90-arm64.apks base.apk split_config.arm64_v8a.apk split_config.hu.apk split_config.xxhdpi.apk)
+          unzip -t input/youtube-21.45.90-arm64.apks
 
       - name: Install APKEditor and merge source splits into one APK
         run: |
           curl -fsSL -o "$RUNNER_TEMP/APKEditor.jar" "https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar"
-          java -jar "$RUNNER_TEMP/APKEditor.jar" m -i input/youtube-20.05.46-arm64.apks -o input/youtube-20.05.46-single.apk
-          test -s input/youtube-20.05.46-single.apk
+          java -jar "$RUNNER_TEMP/APKEditor.jar" m -i input/youtube-21.45.90-arm64.apks -o input/youtube-21.45.90-single.apk
+          test -s input/youtube-21.45.90-single.apk
 
       - name: Decode source player layouts for PULSE button targeting
         run: |
           set -euo pipefail
           curl -fsSL -o "$RUNNER_TEMP/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar"
-          java -jar "$RUNNER_TEMP/apktool.jar" d -f -s input/youtube-20.05.46-single.apk -o "$RUNNER_TEMP/youtube-decoded"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f -s input/youtube-21.45.90-single.apk -o "$RUNNER_TEMP/youtube-decoded"
           mkdir -p output/source-layout-inspection
           find "$RUNNER_TEMP/youtube-decoded/res" -type f -name '*.xml' \
             | grep '/layout[^/]*/' \
@@ -132,16 +134,16 @@ jobs:
 
       - name: Fetch and verify official Anddea RVX bundle
         env:
-          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.1/patches.json"
+          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.2/patches.json"
         run: |
-          "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.1" --to .
+          "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.2" --to .
           cp rvx-patches-5.0.0-dev.1.reseam rvx-patches.reseam
           "$RESEAM_BIN" bundle list rvx-patches.reseam | tee rvx-list-untrusted.txt
           RVX_PUBLIC_KEY=$(awk '/^signer: / {print $2; exit}' rvx-list-untrusted.txt)
           test -n "$RVX_PUBLIC_KEY"
           "$RESEAM_BIN" bundle list rvx-patches.reseam --trust "$RVX_PUBLIC_KEY" | tee rvx-patch-list.txt
           grep -F "GmsCore support" rvx-patch-list.txt
-          grep -F "20.05.46" rvx-patch-list.txt
+          grep -F "21.45.90" rvx-patch-list.txt
           echo "RVX_PUBLIC_KEY=$RVX_PUBLIC_KEY" >> "$GITHUB_ENV"
 
       - name: Apply RVX and YT PULSE patches together
@@ -149,7 +151,7 @@ jobs:
           YT_PULSE_PUBLIC_KEY: ${{ steps.reseam.outputs.public_key }}
         run: |
           mkdir -p output
-          "$RESEAM_BIN" patch input/youtube-20.05.46-single.apk \
+          "$RESEAM_BIN" patch input/youtube-21.45.90-single.apk \
             --bundle rvx-patches.reseam \
             --bundle reseam/build/reseam/yt-pulse.reseam \
             --trust "$RVX_PUBLIC_KEY" \
@@ -163,7 +165,7 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.patchAllManifest=true" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.settings.settingsPatch.rvxSettingsLabel=YT PULSE" \
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
-            --output output/YT-PULSE-20.05.46.apk
+            --output output/YT-PULSE-21.45.90.apk
 
       - name: Sign APK with persistent YT PULSE release key
         env:
@@ -188,27 +190,27 @@ jobs:
             --ks-pass env:AURIX_KEYSTORE_PASSWORD \
             --ks-key-alias "$AURIX_KEY_ALIAS" \
             --key-pass env:AURIX_KEY_PASSWORD \
-            --out "$RUNNER_TEMP/YT-PULSE-20.05.46-signed.apk" \
-            output/YT-PULSE-20.05.46.apk
-          mv "$RUNNER_TEMP/YT-PULSE-20.05.46-signed.apk" output/YT-PULSE-20.05.46.apk
+            --out "$RUNNER_TEMP/YT-PULSE-21.45.90-signed.apk" \
+            output/YT-PULSE-21.45.90.apk
+          mv "$RUNNER_TEMP/YT-PULSE-21.45.90-signed.apk" output/YT-PULSE-21.45.90.apk
           rm -f "$KEYSTORE"
 
       - name: Verify patched output and persistent APK signature
         run: |
           set -euo pipefail
-          test -s output/YT-PULSE-20.05.46.apk
+          test -s output/YT-PULSE-21.45.90.apk
           BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           test -x "$BUILD_TOOLS/apksigner"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs --min-sdk-version 24 output/YT-PULSE-20.05.46.apk | tee output/signature-verification.txt
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs --min-sdk-version 24 output/YT-PULSE-21.45.90.apk | tee output/signature-verification.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" output/signature-verification.txt
-          sha256sum output/YT-PULSE-20.05.46.apk
+          sha256sum output/YT-PULSE-21.45.90.apk
 
       - name: Verify launcher icon resource is actually assigned in AndroidManifest
         run: |
           set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
-          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-20.05.46.apk AndroidManifest.xml > output/manifest-tree.txt
-          "$BUILD_TOOLS/aapt" dump resources output/YT-PULSE-20.05.46.apk > output/resource-dump.txt
+          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk AndroidManifest.xml > output/manifest-tree.txt
+          "$BUILD_TOOLS/aapt" dump resources output/YT-PULSE-21.45.90.apk > output/resource-dump.txt
           grep -F "android:icon" output/manifest-tree.txt
           ICON_ID=$(grep -m1 "android:icon" output/manifest-tree.txt | grep -oE "@0x[0-9a-fA-F]+" | head -n1 | tr -d "@")
           test -n "$ICON_ID"
@@ -221,7 +223,7 @@ jobs:
       - name: Upload YT PULSE test build
         uses: actions/upload-artifact@v4
         with:
-          name: YT-PULSE-20.05.46-RVX-TEST
-          path: output/YT-PULSE-20.05.46.apk
+          name: YT-PULSE-21.45.90-RVX-TEST
+          path: output/YT-PULSE-21.45.90.apk
           if-no-files-found: error
           retention-days: 7
