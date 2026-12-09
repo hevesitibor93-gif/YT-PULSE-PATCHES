@@ -175,16 +175,9 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             }
         }
 
-        // Add our PCM processor to Media3's existing custom processor list.
-        // The helper preserves any processors already supplied by other patches.
-        audioSinkBuilderMethod.before {
-            callStatic(
-                "PulseNativeAudioProcessorFactory",
-                "configure",
-                "(Ljava/lang/Object;)V",
-                thisObject,
-            )
-        }
+        // TEMPORARY ISOLATION TEST:
+        // Native DSP PCM processor injection is intentionally omitted.
+        // Android Audio session capture remains available for the Android EQ path.
 
         onAction(PulseSettings.equalizerControl) {
             callStatic(
