@@ -32,6 +32,8 @@ public final class PulseNativeAudioProcessor implements bnq {
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
     private boolean inputEnded;
+    // Temporary test: keep Media3 lifecycle active while passing PCM through unchanged.
+    private boolean bypassDspForIsolation = true;
     private ByteBuffer outputBuffer = EMPTY_BUFFER;
     // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
     private float[] processingSamples = new float[0];
@@ -47,15 +49,6 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.configure. */
     @Override
     public bno b(bno format) {
-        // TEMPORARY ISOLATION TEST:
-        // Keep the processor in the Media3 chain, but advertise no supported output.
-        // This lets us distinguish chain/factory insertion from active PCM processing.
-        clearFormat();
-        inputEnded = false;
-        outputBuffer = EMPTY_BUFFER;
-        return bno.a;
-
-        /*
         if (format == null || format.b < 8000 || format.c < 1 || format.c > 8) {
             clearFormat();
             PulseNativeDiagnostics.rejectedFormat("invalid sample rate or channels");
@@ -90,7 +83,6 @@ public final class PulseNativeAudioProcessor implements bnq {
         Log.i(TAG, "FORMAT accepted: rate=" + format.b
             + " channels=" + format.c + " encoding=" + format.d);
         return format;
-        */
     }
 
     /** AudioProcessor.getOutput. */
@@ -128,6 +120,12 @@ public final class PulseNativeAudioProcessor implements bnq {
         if (input == null || !input.hasRemaining() || !h()) return;
 
         final ByteBuffer original = input.duplicate();
+        if (bypassDspForIsolation) {
+            outputBuffer = ByteBuffer.allocateDirect(input.remaining()).order(ByteOrder.nativeOrder());
+            outputBuffer.put(input);
+            outputBuffer.flip();
+            return;
+        }
         final int bytesPerSample = encoding == 2 ? 2 : 4;
         final int frameSize = bytesPerSample * channelCount;
         final int byteCount = input.remaining();
