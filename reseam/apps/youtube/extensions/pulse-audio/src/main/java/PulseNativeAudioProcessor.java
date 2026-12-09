@@ -219,6 +219,10 @@ public final class PulseNativeAudioProcessor extends bnr {
             && (encoding == 2 || encoding == 4);
     }
 
+    public static synchronized void ensureNativeProfileInitialized() {
+        PulseNativeProfile.ensureInitialized();
+    }
+
     private void updateFilters() {
         float[] targets = readNativeEq();
         float harmonicLevel = Math.max(0f, Math.min(100f,
