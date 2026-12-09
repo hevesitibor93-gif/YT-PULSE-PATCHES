@@ -20,6 +20,10 @@ public final class PulseNativeAudioProcessor implements bnq {
     private static final ByteBuffer EMPTY_BUFFER =
         ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder());
 
+    // Media3 keeps the pending configuration separate until flush().
+    private int pendingSampleRate;
+    private int pendingChannelCount;
+    private int pendingEncoding;
     private int sampleRate;
     private int channelCount;
     private int encoding;
@@ -46,41 +50,24 @@ public final class PulseNativeAudioProcessor implements bnq {
         return durationUs;
     }
 
-    /** AudioProcessor.configure. */
+    /** AudioProcessor.configure: stage the new format until flush(). */
     @Override
     public bno b(bno format) {
-        if (format == null || format.b < 8000 || format.c < 1 || format.c > 8) {
-            clearFormat();
-            PulseNativeDiagnostics.rejectedFormat("invalid sample rate or channels");
-            return bno.a;
-        }
-        if (format.d != 2 && format.d != 4) {
-            clearFormat();
-            PulseNativeDiagnostics.rejectedFormat("unsupported PCM encoding " + format.d);
+        if (format == null || format.b < 8000 || format.c < 1 || format.c > 8
+                || (format.d != 2 && format.d != 4)) {
+            pendingSampleRate = 0;
+            pendingChannelCount = 0;
+            pendingEncoding = 0;
+            PulseNativeDiagnostics.rejectedFormat(
+                format == null ? "null format" : "unsupported format");
             return bno.a;
         }
 
-        sampleRate = format.b;
-        channelCount = format.c;
-        encoding = format.d;
-        eqFilters = new Biquad[channelCount][10];
-        subFilters = new Biquad[channelCount];
-        harmonicFilters = new Biquad[channelCount];
-        for (int channel = 0; channel < channelCount; channel++) {
-            for (int band = 0; band < 10; band++) {
-                eqFilters[channel][band] = new Biquad();
-            }
-            subFilters[channel] = new Biquad();
-            harmonicFilters[channel] = new Biquad();
-        }
-        for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
-        currentSubBass = 0f;
-        currentHarmonicEnhancement = 0.25f;
-        currentOutputGain = 1.0f;
-        wasNativeActive = false;
-        inputEnded = false;
+        pendingSampleRate = format.b;
+        pendingChannelCount = format.c;
+        pendingEncoding = format.d;
         PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
-        Log.i(TAG, "FORMAT accepted: rate=" + format.b
+        Log.i(TAG, "FORMAT staged: rate=" + format.b
             + " channels=" + format.c + " encoding=" + format.d);
         return format;
     }
@@ -98,13 +85,32 @@ public final class PulseNativeAudioProcessor implements bnq {
     public void d() {
         outputBuffer = EMPTY_BUFFER;
         inputEnded = false;
+
+        // Apply the pending format only at the Media3 flush boundary.
+        sampleRate = pendingSampleRate;
+        channelCount = pendingChannelCount;
+        encoding = pendingEncoding;
+        eqFilters = new Biquad[channelCount > 0 ? channelCount : 0][10];
+        subFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        harmonicFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        for (int channel = 0; channel < channelCount; channel++) {
+            for (int band = 0; band < 10; band++) {
+                eqFilters[channel][band] = new Biquad();
+            }
+            subFilters[channel] = new Biquad();
+            harmonicFilters[channel] = new Biquad();
+        }
         resetFilterState();
+        wasNativeActive = false;
     }
 
     /** AudioProcessor.reset. */
     @Override
     public void e() {
         d();
+        pendingSampleRate = 0;
+        pendingChannelCount = 0;
+        pendingEncoding = 0;
         clearFormat();
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
@@ -117,7 +123,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.queueInput. */
     @Override
     public void f(ByteBuffer input) {
-        if (input == null || !input.hasRemaining() || !h()) return;
+        if (input == null || !input.hasRemaining() || !isConfiguredActive()) return;
 
         final ByteBuffer original = input.duplicate();
         if (bypassDspForIsolation) {
@@ -242,6 +248,12 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.isActive. */
     @Override
     public boolean h() {
+        // Media3 queries activity immediately after configure(), before flush().
+        return pendingSampleRate > 0 && pendingChannelCount > 0
+            && (pendingEncoding == 2 || pendingEncoding == 4);
+    }
+
+    private boolean isConfiguredActive() {
         return sampleRate > 0 && channelCount > 0
             && (encoding == 2 || encoding == 4);
     }
