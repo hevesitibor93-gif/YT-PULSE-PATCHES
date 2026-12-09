@@ -105,7 +105,12 @@ public final class PulseEqualizerDialog {
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
         ));
         harmonicRow.addView(harmonicValue);
-        content.addView(harmonicRow);
+        LinearLayout.LayoutParams harmonicRowParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        harmonicRowParams.topMargin = dp(activity, 14);
+        content.addView(harmonicRow, harmonicRowParams);
         harmonicSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (!fromUser) return;
