@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 public final class PulseSmartRecommendations {
     private static final String PREFS_NAME = "yt_pulse_smart_recommendations";
     private static final String ENTRY_PREFIX = "v_";
-    private static final long REST_PERIOD_MS = 7L * 24L * 60L * 60L * 1000L;
+    private static final long REST_PERIOD_MS = 48L * 60L * 60L * 1000L;
     private static final long ENTRY_MAX_AGE_MS = 30L * 24L * 60L * 60L * 1000L;
     private static final int MAX_ENTRIES = 500;
 
