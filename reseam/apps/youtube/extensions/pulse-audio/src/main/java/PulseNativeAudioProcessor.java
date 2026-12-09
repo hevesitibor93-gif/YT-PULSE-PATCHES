@@ -249,7 +249,9 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.isEnded. */
     @Override
     public boolean i() {
-        return inputEnded && !outputBuffer.hasRemaining();
+        // Match Media3 BaseAudioProcessor semantics: EOS is complete only
+        // after getOutput() has returned the final buffer and restored EMPTY_BUFFER.
+        return inputEnded && outputBuffer == EMPTY_BUFFER;
     }
 
     public static synchronized void ensureNativeProfileInitialized() {
