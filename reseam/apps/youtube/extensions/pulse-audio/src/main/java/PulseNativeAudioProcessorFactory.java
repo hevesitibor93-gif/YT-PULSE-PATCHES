@@ -62,10 +62,18 @@ public final class PulseNativeAudioProcessorFactory {
             processorsField.setAccessible(true);
             Object existingArray = current == null ? null : processorsField.get(current);
             int length = existingArray == null ? 0 : Array.getLength(existingArray);
-            int customCount = Math.max(0, length - 2);
+            if (existingArray == null || length < 2) {
+                throw new IllegalStateException(
+                    "Expected Media3 custom processors followed by its two built-in processors; found "
+                    + length);
+            }
+            int customCount = length - 2;
+            Object silenceSkippingProcessor = Array.get(existingArray, length - 2);
+            Object sonicProcessor = Array.get(existingArray, length - 1);
 
             Log.i(TAG, "Factory entered: rawProcessors=" + length
-                + " inferredCustom=" + customCount);
+                + " inferredCustom=" + customCount
+                + " preservingBuiltIns=true");
 
             Class<?> processorClass = Class.forName("PulseNativeAudioProcessor", true, loader);
             if (existingArray != null) {
@@ -93,14 +101,31 @@ public final class PulseNativeAudioProcessorFactory {
             Object processor = processorClass.getDeclaredConstructor().newInstance();
             Array.set(expanded, customCount, processor);
 
-            Constructor<?> chainConstructor = chainClass.getDeclaredConstructor(expanded.getClass());
-            chainConstructor.setAccessible(true);
-            Object replacement = chainConstructor.newInstance(expanded);
+            // Preserve the exact existing built-in instances. The one-argument
+            // DefaultAudioProcessorChain constructor creates fresh silence-skip
+            // and Sonic processors, which can disturb the player's EOS/clock state.
+            Object replacement = null;
+            for (Constructor<?> candidate : chainClass.getDeclaredConstructors()) {
+                Class<?>[] parameters = candidate.getParameterTypes();
+                if (parameters.length == 3
+                        && parameters[0].isInstance(expanded)
+                        && parameters[1].isInstance(silenceSkippingProcessor)
+                        && parameters[2].isInstance(sonicProcessor)) {
+                    candidate.setAccessible(true);
+                    replacement = candidate.newInstance(
+                        expanded, silenceSkippingProcessor, sonicProcessor);
+                    break;
+                }
+            }
+            if (replacement == null) {
+                throw new NoSuchMethodException(
+                    "No three-argument chain constructor found to preserve existing built-ins");
+            }
             chainField.set(builder, replacement);
 
             app.ytpulse.extension.PulseNativeDiagnostics.processorInjected(customCount + 1);
             Log.i(TAG, "Processor injected: suppliedCount=" + (customCount + 1)
-                + " expectedTotalWithBuiltIns=" + (customCount + 3));
+                + " preservedBuiltIns=2 total=" + (customCount + 3));
             processorClass.getMethod("ensureNativeProfileInitialized").invoke(null);
         } catch (Throwable error) {
             Throwable cause = error;
