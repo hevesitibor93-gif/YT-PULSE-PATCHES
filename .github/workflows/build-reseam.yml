@@ -3,7 +3,7 @@ name: Build YT PULSE Reseam bundle
 on:
   push:
     branches:
-      - reseam-port
+      - pulse-youtube-21.45.90
     paths:
       - "reseam/**"
       - ".github/workflows/build-reseam.yml"
@@ -80,13 +80,13 @@ jobs:
 
       - name: Download and verify Anddea RVX bundle
         env:
-          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.1/patches.json"
+          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.2/patches.json"
         run: |
           # bundle fetch validates the bundle against the signer published in the trusted release index.
-          "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.1" --to .
-          test -s rvx-patches-5.0.0-dev.1.reseam
+          "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.2" --to .
+          test -s rvx-patches-5.0.0-dev.2.reseam
           # Keep a stable artifact filename for the verified upstream RVX bundle.
-          cp rvx-patches-5.0.0-dev.1.reseam rvx-patches.reseam
+          cp rvx-patches-5.0.0-dev.2.reseam rvx-patches.reseam
           test -s rvx-patches.reseam
           "$RESEAM_BIN" bundle list rvx-patches.reseam | tee rvx-patch-list-untrusted.txt
           RVX_PUBLIC_KEY=$(awk '/^signer: / {print $2; exit}' rvx-patch-list-untrusted.txt)
