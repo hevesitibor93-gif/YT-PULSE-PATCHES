@@ -137,7 +137,7 @@ jobs:
           RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.2/patches.json"
         run: |
           "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.2" --to .
-          cp rvx-patches-5.0.0-dev.1.reseam rvx-patches.reseam
+          cp rvx-patches-5.0.0-dev.2.reseam rvx-patches.reseam
           "$RESEAM_BIN" bundle list rvx-patches.reseam | tee rvx-list-untrusted.txt
           RVX_PUBLIC_KEY=$(awk '/^signer: / {print $2; exit}' rvx-list-untrusted.txt)
           test -n "$RVX_PUBLIC_KEY"
