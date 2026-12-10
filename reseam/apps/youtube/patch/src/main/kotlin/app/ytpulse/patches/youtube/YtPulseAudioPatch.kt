@@ -119,13 +119,11 @@ val ytPulseSettingsHost = settingsHost("youtube") {
             .filter { resources.exists("xml", it) }
             .forEach { xmlName ->
                 resources.editXml("xml", xmlName) {
+                    // Match RVX's own Preference entry shape exactly so its
+                    // settings adapter and intent hook treat the PULSE row identically.
                     val row = createElement("Preference").apply {
                         this["android:key"] = "yt_pulse_control_center"
                         this["android:title"] = "@string/yt_pulse_control_center_title"
-                        this["android:icon"] = "@drawable/yt_pulse_control_center_icon"
-                        this["android:layout"] = "@layout/preference_with_icon"
-                        this["android:persistent"] = "false"
-                        this["android:selectable"] = "true"
                         appendChild(createElement("intent").apply { opensSettings() })
                     }
                     // Match RVX's own settings-entry integration: insert the marked
