@@ -75,8 +75,23 @@ val ytPulseSettingsHost = settingsHost("youtube") {
                         this["android:selectable"] = "true"
                         appendChild(createElement("intent").apply { opensSettings() })
                     }
-                    val first = root.children.firstOrNull()
-                    if (first != null) root.insertBefore(row, first) else root.appendChild(row)
+                    // YouTube 21.45.90 renders settings as section categories.
+                    // A direct child of PreferenceScreen can be skipped by its section adapter,
+                    // so place the PULSE entry inside the first visible settings category.
+                    val firstSection = root.children.firstOrNull {
+                        it.tag.endsWith("SettingsSectionHeaderCategory") ||
+                            it.tag.endsWith("PreferenceCategory")
+                    }
+                    if (firstSection != null) {
+                        val firstPreference = firstSection.children.firstOrNull()
+                        if (firstPreference != null) firstSection.insertBefore(row, firstPreference)
+                        else firstSection.appendChild(row)
+                        log.info("PULSE Control Center inserted into first settings category in xml/$xmlName")
+                    } else {
+                        val first = root.children.firstOrNull()
+                        if (first != null) root.insertBefore(row, first) else root.appendChild(row)
+                        log.info("PULSE Control Center inserted at settings root in xml/$xmlName")
+                    }
                 }
             }
     }
@@ -239,6 +254,14 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 // so matching their source names (contentDescription/src) is unreliable here.
                 val gearChildren = root.children.filter { it.tag.endsWith("TouchImageView") }
                 val hasGear = gearChildren.isNotEmpty()
+                // The native gear was centered in the original wrap_content container.
+                // With a 96dp two-button container, anchor it to the right edge so the
+                // PULSE EQ button gets a full 48dp slot on its left instead of overlapping it.
+                gearChildren.firstOrNull()?.let { gear ->
+                    gear["app:layout_constraintStart_toStartOf"] = "@null"
+                    gear["app:layout_constraintEnd_toEndOf"] = "parent"
+                }
+                log.info("PULSE native gear right-aligned in expanded overflow container")
                 log.info("PULSE nested player overflow children: " + root.children.joinToString(" | ") {
                     "${it.tag} id=${it["android:id"]} src=${it["android:src"]} desc=${it["android:contentDescription"]}"
                 })
