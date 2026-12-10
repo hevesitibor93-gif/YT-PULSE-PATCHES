@@ -33,7 +33,7 @@ public final class PulseEqualizerDialog {
         ));
 
         Button reset = new Button(activity);
-        reset.setText("Reset EQ");
+        reset.setText("EQ alaphelyzetbe");
         reset.setOnClickListener(view -> {
             for (int i = 0; i < 10; i++) setBand(i, 0.0);
             equalizer.invalidate();
@@ -45,9 +45,9 @@ public final class PulseEqualizerDialog {
         content.addView(actions);
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-            .setTitle("PULSE 10-band Equalizer")
+            .setTitle("PULSE 10 sávos hangszínszabályzó")
             .setView(content)
-            .setPositiveButton("Close", (d, which) -> d.dismiss())
+            .setPositiveButton("Bezárás", (d, which) -> d.dismiss())
             .create();
         dialog.show();
         Window window = dialog.getWindow();
@@ -105,7 +105,7 @@ public final class PulseEqualizerDialog {
             super(activity);
             density = activity.getResources().getDisplayMetrics().density;
             setMinimumHeight(dp(activity, 180));
-            setContentDescription("Single-row ten-band graphic equalizer. Drag each vertical slider to adjust its gain.");
+            setContentDescription("Egysoros, tízsávos hangszínszabályzó. A függőleges csúszkákkal állítható az egyes sávok erősítése.");
         }
 
         private float d(float value) { return value * density; }
