@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="yt_pulse_app_name">YT PULSE app name</string>
-    <string name="yt_pulse_app_name_description">Sets the launcher label to YT PULSE while preserving RVX package cloning and GmsCore support.</string>
-    <string name="yt_pulse_audio_engine">YT PULSE Audio Engine</string>
-    <string name="yt_pulse_audio_engine_description">Adds the YT PULSE Control Center and applies its EQ, bass and output controls to YouTube playback.</string>
-    <string name="yt_pulse_smart_recommendations">YT PULSE Smart Recommendations</string>
-    <string name="yt_pulse_smart_recommendations_description">Reduces repeated videos in the YouTube Home feed using local watch-time tracking and a 48-hour rest period.</string>
+    <string name="yt_pulse_app_name">YT PULSE alkalmazásnév</string>
+    <string name="yt_pulse_app_name_description">Az alkalmazásikon alatti nevet YT PULSE-ra állítja, miközben megőrzi az RVX-csomagklónozással és a GmsCore-ral való kompatibilitást.</string>
+    <string name="yt_pulse_audio_engine">YT PULSE hangmotor</string>
+    <string name="yt_pulse_audio_engine_description">Hozzáadja a YT PULSE vezérlőközpontot, és a hangszínszabályzó, a mélyhang- és a kimeneti beállításokat alkalmazza a YouTube lejátszására.</string>
+    <string name="yt_pulse_smart_recommendations">YT PULSE okos ajánlások</string>
+    <string name="yt_pulse_smart_recommendations_description">A helyi megtekintési adatok és a 48 órás pihenőidő alapján csökkenti az ismétlődő videókat a YouTube kezdőlapján.</string>
 </resources>
