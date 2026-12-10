@@ -190,6 +190,7 @@ jobs:
           RVX_PUBLIC_KEY="$YT_PULSE_PUBLIC_KEY"
           test -n "$RVX_PUBLIC_KEY"
           test -s rvx-patches.reseam
+          sha256sum rvx-patches.reseam
 
       - name: Apply RVX and YT PULSE patches together
         env:
