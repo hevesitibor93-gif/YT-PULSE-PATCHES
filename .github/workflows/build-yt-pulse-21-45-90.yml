@@ -182,7 +182,7 @@ jobs:
               raise SystemExit("Expected upstream Preference matcher was not found; refusing to build an unpatched RVX bundle.")
           source = source.replace(old, new, 1)
           old_point = 'invokeVirtual { name("startActivity") }'
-          new_point = 'invokeVirtual { owner("Landroid/content/Context;"); name("startActivity"); params("Landroid/content/Intent;"); returns(Type.Void) }'
+          new_point = 'invokeVirtual { owner("android.content.Context"); name("startActivity"); params("android.content.Intent") }'
           if old_point not in source:
               raise SystemExit("Expected Preference startActivity instruction matcher was not found.")
           path.write_text(source.replace(old_point, new_point, 1))
