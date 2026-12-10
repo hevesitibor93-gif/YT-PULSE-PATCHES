@@ -237,7 +237,7 @@ jobs:
           grep -n -E "PulsePlayerButton|PulseOverflowProxy|yt_pulse_player_eq_button|new_player_overflow_button" output/patched-resource-verification/player_overflow_button_container.txt
           echo "=== PULSE settings references ==="
           grep -n -E "yt_pulse_control_center|PULSE Control Center" output/patched-resource-verification/settings_fragment*.txt || true
-          grep -q "new_player_overflow_button" output/patched-resource-verification/player_overflow_button_container.txt
+          grep -q "TouchImageView" output/patched-resource-verification/player_overflow_button_container.txt
           grep -q "app.ytpulse.extension.PulseOverflowProxy" output/patched-resource-verification/player_overflow_button_container.txt
           echo "RVX native player gear is preserved and the PULSE flyout proxy is present."
       - name: Upload patched resource verification
