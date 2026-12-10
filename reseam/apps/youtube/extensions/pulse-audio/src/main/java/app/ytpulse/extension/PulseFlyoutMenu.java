@@ -172,7 +172,7 @@ public final class PulseFlyoutMenu {
         row.addView(icon, iconParams);
 
         TextView text = new TextView(activity);
-        text.setText("PULSE Equalizer");
+        text.setText("PULSE hangszínszabályzó");
         text.setTextColor(Color.WHITE);
         text.setTextSize(16);
         row.addView(text, new LinearLayout.LayoutParams(
