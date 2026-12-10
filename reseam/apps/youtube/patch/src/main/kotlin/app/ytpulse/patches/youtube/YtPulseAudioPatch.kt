@@ -255,7 +255,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 }
             }
         } else {
-            log.warn("PULSE nested player overflow layout missing: player_overflow_button_container")
+            log.info("PULSE nested player overflow layout missing: player_overflow_button_container")
         }
         log.info("Added transparent PULSE tap proxy over the native YouTube player settings gear in $proxyCount layout(s).")
 
