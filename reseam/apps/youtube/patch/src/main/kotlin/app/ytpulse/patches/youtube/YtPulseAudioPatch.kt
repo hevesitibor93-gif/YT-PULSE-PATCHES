@@ -60,7 +60,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
             "settings_fragment_modern", "settings_fragment_cairo_modern",
         )
         settingsXmlCandidates.forEach { name ->
-            log.info("PULSE settings host lookup: xml/$name exists=${resources.exists(\"xml\", name)}")
+            log.info("PULSE settings host lookup: xml/$name exists=${resources.exists("xml", name)}")
         }
         settingsXmlCandidates
             .filter { resources.exists("xml", it) }
