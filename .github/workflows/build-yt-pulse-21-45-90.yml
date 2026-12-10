@@ -142,7 +142,7 @@ jobs:
       - name: Install Reseam CLI and generate bundle signing key
         id: reseam
         env:
-          RESEAM_VERSION: "1.4.0"
+          RESEAM_VERSION: "1.4.1"
         run: |
           curl -fsSL -o "$RUNNER_TEMP/reseam" "https://cdn.reseam.app/engine/v${RESEAM_VERSION}/reseam-linux-x64"
           chmod +x "$RUNNER_TEMP/reseam"
@@ -156,19 +156,42 @@ jobs:
       - name: Build YT PULSE patch bundle
         run: gradle -p reseam bundle --no-daemon
 
-      - name: Fetch and verify official Anddea RVX bundle
+      - name: Build patched Anddea RVX bundle for YouTube 21.45.90
         env:
-          RVX_INDEX: "https://github.com/anddea/revanced-patches/releases/download/v5.0.0-dev.2/patches.json"
+          YT_PULSE_PUBLIC_KEY: ${{ steps.reseam.outputs.public_key }}
         run: |
-          "$RESEAM_BIN" bundle fetch --index "$RVX_INDEX" --version "v5.0.0-dev.2" --to .
-          cp rvx-patches-5.0.0-dev.2.reseam rvx-patches.reseam
+          set -euo pipefail
+          git clone --depth 1 --branch v5.0.0-dev.2 https://github.com/anddea/revanced-patches.git "$RUNNER_TEMP/rvx-source"
+          SETTINGS_ENTRY="$RUNNER_TEMP/rvx-source/shared/common/patch/src/main/kotlin/app/morphe/patches/shared/settings/SettingsEntry.kt"
+          test -s "$SETTINGS_ENTRY"
+          python3 - "$SETTINGS_ENTRY" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          old = '''    inClass(klass("androidx.preference.Preference"))
+              params()
+              returns(Type.Void)
+              calls { owner("android.content.Context"); name("startActivity") }'''
+          new = '''    inClass(klass("androidx.preference.Preference"))
+              // YouTube 21.45.90 renames this method to E()V.
+              name("E")
+              params()
+              returns(Type.Void)'''
+          if old not in source:
+              raise SystemExit("Expected upstream Preference matcher was not found; refusing to build an unpatched RVX bundle.")
+          path.write_text(source.replace(old, new, 1))
+          PY
+          grep -A7 -F 'private val preferencePerformClick' "$SETTINGS_ENTRY"
+          gradle -p "$RUNNER_TEMP/rvx-source" bundle --no-daemon
+          test -s "$RUNNER_TEMP/rvx-source/build/reseam/reseam-patches.reseam"
+          cp "$RUNNER_TEMP/rvx-source/build/reseam/reseam-patches.reseam" rvx-patches.reseam
           "$RESEAM_BIN" bundle list rvx-patches.reseam | tee rvx-list-untrusted.txt
-          RVX_PUBLIC_KEY=$(awk '/^signer: / {print $2; exit}' rvx-list-untrusted.txt)
+          RVX_PUBLIC_KEY="$YT_PULSE_PUBLIC_KEY"
           test -n "$RVX_PUBLIC_KEY"
           "$RESEAM_BIN" bundle list rvx-patches.reseam --trust "$RVX_PUBLIC_KEY" | tee rvx-patch-list.txt
           grep -F "GmsCore support" rvx-patch-list.txt
           grep -F "21.45.90" rvx-patch-list.txt
-          echo "RVX_PUBLIC_KEY=$RVX_PUBLIC_KEY" >> "$GITHUB_ENV"
 
       - name: Apply RVX and YT PULSE patches together
         env:
