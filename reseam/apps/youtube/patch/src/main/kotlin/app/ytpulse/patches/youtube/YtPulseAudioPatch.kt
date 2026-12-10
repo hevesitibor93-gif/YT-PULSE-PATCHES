@@ -8,7 +8,6 @@ import app.reseam.patch.patch
 import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
-import app.reseam.patch.settings.Reseam
 import app.reseam.patch.settings.stored
 import app.reseam.patch.settings.onAction
 import app.ytpulse.extension.bindings.PulseAudioSession
@@ -60,10 +59,7 @@ val ytPulseSettingsHost = settingsHost("youtube") {
             "settings_fragment_new", "settings_fragment_cairo_new",
             "settings_fragment_modern", "settings_fragment_cairo_modern",
         )
-        // The XML intent is only a marker. Route AndroidX Preference launches through Reseam.
-        bytecode.redirectCalls("android.content.Context", "startActivity", Reseam.startActivity)
-        log.info("PULSE settings navigation: redirected Context.startActivity to Reseam.startActivity")
-
+        // Preference intent routing is handled by RVX SettingsEntry, scoped to Preference.performClick.
         settingsXmlCandidates.forEach { name ->
             log.info("PULSE settings host lookup: xml/$name exists=${resources.exists("xml", name)}")
         }
