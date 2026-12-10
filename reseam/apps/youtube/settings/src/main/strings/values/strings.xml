@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pulse_engine">PULSE Engine</string>
-    <string name="smart_recommendations">Smart Recommendations</string>
-    <string name="smart_recommendations_enabled">Reduce repeated home recommendations (48 hours)</string>
-    <string name="engine_enabled">Enable PULSE Engine</string>
-    <string name="output_gain_db">Output gain</string>
-    <string name="bass_gain_db">Bass enhancement</string>
-    <string name="equalizer">PULSE Equalizer</string>
-    <string name="equalizer_control">Open single-row 10-band EQ</string>
-    <string name="eq31">31.5 Hz</string>
+    <string name="pulse_engine">PULSE motor</string>
+    <string name="smart_recommendations">Okos ajánlások</string>
+    <string name="smart_recommendations_enabled">A kezdőlapon ismétlődő videók ritkítása (48 óra)</string>
+    <string name="engine_enabled">PULSE motor bekapcsolása</string>
+    <string name="output_gain_db">Kimeneti jelerősítés</string>
+    <string name="bass_gain_db">Mélyhang-erősítés</string>
+    <string name="equalizer">PULSE hangszínszabályzó</string>
+    <string name="equalizer_control">10 sávos hangszínszabályzó megnyitása</string>
+    <string name="eq31">31,5 Hz</string>
     <string name="eq63">63 Hz</string>
     <string name="eq125">125 Hz</string>
     <string name="eq250">250 Hz</string>
