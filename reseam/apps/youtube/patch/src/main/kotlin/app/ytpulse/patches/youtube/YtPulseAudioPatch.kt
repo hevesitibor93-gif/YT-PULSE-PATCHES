@@ -5,6 +5,9 @@ import app.reseam.patch.*
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
 import app.reseam.patch.settings.section
+import app.reseam.patch.settings.Brand
+import app.reseam.patch.settings.Color
+import app.reseam.patch.settings.ColorScheme
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
 import app.reseam.patch.settings.stored
@@ -15,10 +18,60 @@ import app.ytpulse.settings.PulseStrings
 
 private const val ORIGINAL_PACKAGE = "com.google.android.youtube"
 
+/** RVX's green Material palette, applied to the PULSE settings host as well. */
+private val pulseRvxBrand = Brand(
+    name = "YT PULSE",
+    light = ColorScheme(
+        primary = Color.hex("#456900"),
+        onPrimary = Color.hex("#FFFFFF"),
+        primaryContainer = Color.hex("#A9F900"),
+        onPrimaryContainer = Color.hex("#334F00"),
+        secondaryContainer = Color.hex("#CFEBC1"),
+        onSecondaryContainer = Color.hex("#364D2E"),
+        surface = Color.hex("#F7FCE8"),
+        surfaceContainerLow = Color.hex("#F1F6E2"),
+        surfaceContainer = Color.hex("#ECF0DC"),
+        surfaceContainerHigh = Color.hex("#E6EAD7"),
+        surfaceContainerHighest = Color.hex("#E0E5D1"),
+        onSurface = Color.hex("#191D11"),
+        onSurfaceVariant = Color.hex("#434938"),
+        outline = Color.hex("#737A66"),
+        outlineVariant = Color.hex("#C3C9B3"),
+        error = Color.hex("#BA1A1A"),
+        onError = Color.hex("#FFFFFF"),
+        errorContainer = Color.hex("#FFDAD6"),
+        onErrorContainer = Color.hex("#93000A"),
+        scrim = Color.hex("#000000"),
+    ),
+    dark = ColorScheme(
+        primary = Color.hex("#94DB00"),
+        onPrimary = Color.hex("#223600"),
+        primaryContainer = Color.hex("#334F00"),
+        onPrimaryContainer = Color.hex("#A9F900"),
+        secondaryContainer = Color.hex("#364D2E"),
+        onSecondaryContainer = Color.hex("#CFEBC1"),
+        surface = Color.hex("#10150A"),
+        surfaceContainerLow = Color.hex("#191D11"),
+        surfaceContainer = Color.hex("#1D2115"),
+        surfaceContainerHigh = Color.hex("#272C1F"),
+        surfaceContainerHighest = Color.hex("#323629"),
+        onSurface = Color.hex("#E0E5D1"),
+        onSurfaceVariant = Color.hex("#C3C9B3"),
+        outline = Color.hex("#8D937F"),
+        outlineVariant = Color.hex("#434938"),
+        error = Color.hex("#FFB4AB"),
+        onError = Color.hex("#690005"),
+        errorContainer = Color.hex("#93000A"),
+        onErrorContainer = Color.hex("#FFDAD6"),
+        scrim = Color.hex("#000000"),
+    ),
+)
+
 /** Reseam settings host for the YT PULSE Control Center. */
 val ytPulseSettingsHost = settingsHost("youtube") {
     compatibleWith(ORIGINAL_PACKAGE)
     dependsOn(settingsPatch)
+    brand(pulseRvxBrand)
     layout(
         section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
