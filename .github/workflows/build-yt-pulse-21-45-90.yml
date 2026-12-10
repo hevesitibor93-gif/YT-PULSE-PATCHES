@@ -217,6 +217,32 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
             --output output/YT-PULSE-21.45.90.apk
 
+      - name: Decode and verify patched PULSE player resources
+        run: |
+          set -euo pipefail
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f output/YT-PULSE-21.45.90.apk -o "$RUNNER_TEMP/yt-pulse-patched-decoded"
+          mkdir -p output/patched-resource-verification
+          cp "$RUNNER_TEMP/yt-pulse-patched-decoded/res/layout/player_overflow_button_container.xml" output/patched-resource-verification/
+          cp "$RUNNER_TEMP/yt-pulse-patched-decoded/res/layout/youtube_controls_layout.xml" output/patched-resource-verification/
+          for file in "$RUNNER_TEMP/yt-pulse-patched-decoded"/res/xml/settings_fragment*.xml; do
+            [ -f "$file" ] && cp "$file" output/patched-resource-verification/
+          done
+          echo "=== PULSE player button references ==="
+          grep -n -E "PulsePlayerButton|PulseOverflowProxy|yt_pulse_player_eq_button|new_player_overflow_button" output/patched-resource-verification/player_overflow_button_container.xml
+          echo "=== PULSE settings references ==="
+          grep -n -E "yt_pulse_control_center|PULSE Control Center" output/patched-resource-verification/settings_fragment*.xml || true
+          grep -q "app.ytpulse.extension.PulsePlayerButton" output/patched-resource-verification/player_overflow_button_container.xml
+          grep -q "yt_pulse_player_eq_button" output/patched-resource-verification/player_overflow_button_container.xml
+          grep -q "app.ytpulse.extension.PulseOverflowProxy" output/patched-resource-verification/player_overflow_button_container.xml
+          echo "Patched player layout contains both PULSE views."
+      - name: Upload patched resource verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-PATCHED-RESOURCE-VERIFICATION
+          path: output/patched-resource-verification/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Sign APK with persistent YT PULSE release key
         env:
           AURIX_KEYSTORE_BASE64: ${{ secrets.AURIX_KEYSTORE_BASE64 }}
