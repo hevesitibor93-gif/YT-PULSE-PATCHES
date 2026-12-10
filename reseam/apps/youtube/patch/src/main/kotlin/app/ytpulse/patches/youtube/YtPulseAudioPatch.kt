@@ -53,7 +53,16 @@ val ytPulseSettingsHost = settingsHost("youtube") {
 </vector>""".toByteArray(),
         )
 
-        listOf("settings_fragment", "settings_fragment_cairo", "settings_fragment_legacy")
+        val settingsXmlCandidates = listOf(
+            "settings_fragment", "settings_fragment_cairo", "settings_fragment_legacy",
+            "settings_fragment_v2", "settings_fragment_cairo_v2",
+            "settings_fragment_new", "settings_fragment_cairo_new",
+            "settings_fragment_modern", "settings_fragment_cairo_modern",
+        )
+        settingsXmlCandidates.forEach { name ->
+            log.info("PULSE settings host lookup: xml/$name exists=${resources.exists(\"xml\", name)}")
+        }
+        settingsXmlCandidates
             .filter { resources.exists("xml", it) }
             .forEach { xmlName ->
                 resources.editXml("xml", xmlName) {
@@ -198,6 +207,55 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                     proxyCount++
                 }
             }
+        }
+        // YouTube 21.45.90 moved the gear into an inflated ConstraintLayout stub.
+        // Patch that child layout directly; the parent controls layout only contains a ViewStub.
+        if (resources.exists("layout", "player_overflow_button_container")) {
+            resources.editXml("layout", "player_overflow_button_container") {
+                val hasGear = root.children.any {
+                    it.tag.endsWith("TouchImageView") &&
+                        (it["android:contentDescription"]?.contains("overflow") == true ||
+                         it["android:src"]?.contains("gear") == true)
+                }
+                val hasEq = root.children.any {
+                    it["android:id"] == "@+id/yt_pulse_player_eq_button"
+                }
+                val hasProxy = root.children.any {
+                    it["android:id"] == "@+id/yt_pulse_overflow_proxy"
+                }
+                log.info("PULSE nested player overflow layout: gear=$hasGear eq=$hasEq proxy=$hasProxy root=${root.tag}")
+                if (hasGear && !hasEq) {
+                    root.appendChild(createElement("app.ytpulse.extension.PulsePlayerButton").apply {
+                        this["android:id"] = "@+id/yt_pulse_player_eq_button"
+                        this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:layout_height"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:contentDescription"] = "PULSE Equalizer"
+                        this["android:background"] = "@android:color/transparent"
+                        this["app:layout_constraintStart_toStartOf"] = "parent"
+                        this["app:layout_constraintEnd_toStartOf"] = "@id/new_player_overflow_button"
+                        this["app:layout_constraintTop_toTopOf"] = "parent"
+                        this["app:layout_constraintBottom_toBottomOf"] = "parent"
+                    })
+                }
+                if (hasGear && !hasProxy) {
+                    root.appendChild(createElement("app.ytpulse.extension.PulseOverflowProxy").apply {
+                        this["android:id"] = "@+id/yt_pulse_overflow_proxy"
+                        this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:layout_height"] = "@dimen/controls_overlay_action_button_size"
+                        this["android:background"] = "@android:color/transparent"
+                        this["android:clickable"] = "true"
+                        this["android:focusable"] = "false"
+                        this["android:importantForAccessibility"] = "no"
+                        this["app:layout_constraintStart_toStartOf"] = "@id/new_player_overflow_button"
+                        this["app:layout_constraintEnd_toEndOf"] = "@id/new_player_overflow_button"
+                        this["app:layout_constraintTop_toTopOf"] = "@id/new_player_overflow_button"
+                        this["app:layout_constraintBottom_toBottomOf"] = "@id/new_player_overflow_button"
+                    })
+                    proxyCount++
+                }
+            }
+        } else {
+            log.warn("PULSE nested player overflow layout missing: player_overflow_button_container")
         }
         log.info("Added transparent PULSE tap proxy over the native YouTube player settings gear in $proxyCount layout(s).")
 
