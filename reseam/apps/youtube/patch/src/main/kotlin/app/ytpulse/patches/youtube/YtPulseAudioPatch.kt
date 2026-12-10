@@ -1,7 +1,6 @@
 package app.ytpulse.patches.youtube
 
 import app.morphe.patches.youtube.utils.settings.settingsPatch
-import app.morphe.patches.youtube.general.downloads.downloadActionsPatch
 import app.reseam.patch.*
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
@@ -113,7 +112,7 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
-    dependsOn(ytPulseSettingsHost, downloadActionsPatch)
+    dependsOn(ytPulseSettingsHost)
     settings(
         ytPulseSettingsHost,
         section(
