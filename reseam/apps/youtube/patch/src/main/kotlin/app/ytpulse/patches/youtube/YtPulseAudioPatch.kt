@@ -10,6 +10,7 @@ import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
 import app.reseam.patch.settings.stored
 import app.reseam.patch.settings.onAction
+import app.reseam.runtime.Reseam
 import app.ytpulse.extension.bindings.PulseAudioSession
 import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
@@ -37,6 +38,8 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     )
     install {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
+        // Route marked YouTube Preference intents into the Reseam settings screen.
+        startsSettingsActivity.redirectTo(Reseam.startActivity)
         resources.addFile(
             "drawable",
             "yt_pulse_control_center_icon",
@@ -70,6 +73,9 @@ val ytPulseSettingsHost = settingsHost("youtube") {
                         this["android:key"] = "yt_pulse_control_center"
                         this["android:title"] = "@string/yt_pulse_control_center_title"
                         this["android:icon"] = "@drawable/yt_pulse_control_center_icon"
+                        this["android:layout"] = "@layout/preference_with_icon"
+                        this["android:persistent"] = "false"
+                        this["android:selectable"] = "true"
                         appendChild(createElement("intent").apply { opensSettings() })
                     }
                     val first = root.children.firstOrNull()
@@ -212,6 +218,9 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         // Patch that child layout directly; the parent controls layout only contains a ViewStub.
         if (resources.exists("layout", "player_overflow_button_container")) {
             resources.editXml("layout", "player_overflow_button_container") {
+                // The original container is only as wide as the gear. Expand it to
+                // two button widths so the new EQ shortcut has actual horizontal space.
+                root["android:layout_width"] = "96.0dip"
                 // This dedicated container contains exactly one TouchImageView: the new settings gear.
                 // Resource-valued attributes are resolved to numeric IDs by the patch resource parser,
                 // so matching their source names (contentDescription/src) is unreliable here.
