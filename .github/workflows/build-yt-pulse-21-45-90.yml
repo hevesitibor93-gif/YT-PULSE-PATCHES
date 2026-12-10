@@ -97,8 +97,15 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL -o "$RUNNER_TEMP/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar"
-          java -jar "$RUNNER_TEMP/apktool.jar" d -f -s input/youtube-21.45.90-single.apk -o "$RUNNER_TEMP/youtube-decoded"
-          mkdir -p output/source-layout-inspection
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f input/youtube-21.45.90-single.apk -o "$RUNNER_TEMP/youtube-decoded"
+          mkdir -p output/source-layout-inspection output/source-player-smali
+          grep -R -l -F "Media progress reported outside media playback: " "$RUNNER_TEMP/youtube-decoded"/smali* > "$RUNNER_TEMP/player-method-files.txt" || true
+          while IFS= read -r file; do
+            test -n "$file" || continue
+            cp "$file" "output/source-player-smali/$(basename "$file")"
+          done < "$RUNNER_TEMP/player-method-files.txt"
+          echo "Matched source smali files:"
+          cat "$RUNNER_TEMP/player-method-files.txt" || true
           find "$RUNNER_TEMP/youtube-decoded/res" -type f -name '*.xml' \
             | grep '/layout[^/]*/' \
             | while read -r file; do
@@ -107,11 +114,14 @@ jobs:
                 fi
               done
           find output/source-layout-inspection -type f -maxdepth 1 -print
-      - name: Upload source player layout inspection
+          find output/source-player-smali -type f -maxdepth 1 -print
+      - name: Upload source player diagnostics
         uses: actions/upload-artifact@v4
         with:
-          name: YT-PULSE-SOURCE-PLAYER-LAYOUTS
-          path: output/source-layout-inspection/
+          name: YT-PULSE-SOURCE-PLAYER-DIAGNOSTICS
+          path: |
+            output/source-layout-inspection/
+            output/source-player-smali/
           if-no-files-found: warn
           retention-days: 7
 
