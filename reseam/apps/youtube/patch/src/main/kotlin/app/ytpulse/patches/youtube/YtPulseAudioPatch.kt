@@ -75,23 +75,13 @@ val ytPulseSettingsHost = settingsHost("youtube") {
                         this["android:selectable"] = "true"
                         appendChild(createElement("intent").apply { opensSettings() })
                     }
-                    // YouTube 21.45.90 renders settings as section categories.
-                    // A direct child of PreferenceScreen can be skipped by its section adapter,
-                    // so place the PULSE entry inside the first visible settings category.
-                    val firstSection = root.children.firstOrNull {
-                        it.tag.endsWith("SettingsSectionHeaderCategory") ||
-                            it.tag.endsWith("PreferenceCategory")
-                    }
-                    if (firstSection != null) {
-                        val firstPreference = firstSection.children.firstOrNull()
-                        if (firstPreference != null) firstSection.insertBefore(row, firstPreference)
-                        else firstSection.appendChild(row)
-                        log.info("PULSE Control Center inserted into first settings category in xml/$xmlName")
-                    } else {
-                        val first = root.children.firstOrNull()
-                        if (first != null) root.insertBefore(row, first) else root.appendChild(row)
-                        log.info("PULSE Control Center inserted at settings root in xml/$xmlName")
-                    }
+                    // Match RVX's own settings-entry integration: insert the marked
+                    // Preference as the first direct child of the PreferenceScreen.
+                    // YouTube 21.45.90 wraps its native rows in section categories, but
+                    // nesting a custom Preference inside one bypasses RVX's page adapter.
+                    val first = root.children.firstOrNull()
+                    if (first != null) root.insertBefore(row, first) else root.appendChild(row)
+                    log.info("PULSE Control Center inserted as first PreferenceScreen entry in xml/$xmlName")
                 }
             }
     }
