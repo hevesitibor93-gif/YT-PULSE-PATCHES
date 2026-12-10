@@ -9,8 +9,8 @@ pluginManagement {
 }
 
 plugins {
-    // Match the engine used by Anddea RVX v5.0.0-dev.1.
-    id("app.reseam.workspace") version "1.4.0"
+    // Match the engine used by Anddea RVX v5.0.0-dev.2.
+    id("app.reseam.workspace") version "1.4.1"
 }
 
 rootProject.name = "yt-pulse"
