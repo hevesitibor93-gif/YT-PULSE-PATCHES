@@ -10,7 +10,6 @@ import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
 import app.reseam.patch.settings.stored
 import app.reseam.patch.settings.onAction
-import app.reseam.runtime.Reseam
 import app.ytpulse.extension.bindings.PulseAudioSession
 import app.ytpulse.settings.PulseSettings
 import app.ytpulse.settings.PulseStrings
@@ -38,8 +37,6 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     )
     install {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
-        // Route marked YouTube Preference intents into the Reseam settings screen.
-        startsSettingsActivity.redirectTo(Reseam.startActivity)
         resources.addFile(
             "drawable",
             "yt_pulse_control_center_icon",
