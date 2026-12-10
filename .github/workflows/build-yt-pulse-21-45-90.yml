@@ -121,6 +121,7 @@ jobs:
           fi
           echo "Source settings XML files:"
           find output/source-settings-xml -maxdepth 1 -type f -printf "%f\\n" | sort
+          find "$RUNNER_TEMP/youtube-decoded/smali"* -path "*/androidx/preference/Preference.smali" -print -exec cp {} output/source-player-smali/Preference.smali \\; || true
           find output/source-layout-inspection -type f -maxdepth 1 -print
           find output/source-player-smali -type f -maxdepth 1 -print
       - name: Upload source player diagnostics
