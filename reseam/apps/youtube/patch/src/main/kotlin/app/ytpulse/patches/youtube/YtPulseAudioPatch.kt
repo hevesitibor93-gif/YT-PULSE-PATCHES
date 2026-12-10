@@ -8,6 +8,7 @@ import app.reseam.patch.patch
 import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
 import app.reseam.patch.settings.opensSettings
+import app.reseam.patch.settings.Reseam
 import app.reseam.patch.settings.stored
 import app.reseam.patch.settings.onAction
 import app.ytpulse.extension.bindings.PulseAudioSession
@@ -59,6 +60,10 @@ val ytPulseSettingsHost = settingsHost("youtube") {
             "settings_fragment_new", "settings_fragment_cairo_new",
             "settings_fragment_modern", "settings_fragment_cairo_modern",
         )
+        // The XML intent is only a marker. Route AndroidX Preference launches through Reseam.
+        bytecode.redirectCalls("android.content.Context", "startActivity", Reseam.startActivity)
+        log.info("PULSE settings navigation: redirected Context.startActivity to Reseam.startActivity")
+
         settingsXmlCandidates.forEach { name ->
             log.info("PULSE settings host lookup: xml/$name exists=${resources.exists("xml", name)}")
         }
@@ -211,6 +216,22 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 }
             }
         }
+        // ViewStub supplies the inflated root's LayoutParams. Expand it or wrap_content
+        // leaves no horizontal room for the EQ shortcut beside the gear.
+        if (resources.exists("layout", "youtube_controls_layout")) {
+            resources.editXml("layout", "youtube_controls_layout") {
+                val overflowStub = root.children.firstOrNull {
+                    it.tag == "ViewStub" && it["android:id"]?.endsWith("0x7f0b0f77") == true
+                }
+                if (overflowStub != null) {
+                    overflowStub["android:layout_width"] = "96.0dip"
+                    log.info("PULSE expanded player_overflow_button_container_stub width to 96dp")
+                } else {
+                    log.warn("PULSE player overflow ViewStub not found by compiled id 0x7f0b0f77")
+                }
+            }
+        }
+
         // YouTube 21.45.90 moved the gear into an inflated ConstraintLayout stub.
         // Patch that child layout directly; the parent controls layout only contains a ViewStub.
         if (resources.exists("layout", "player_overflow_button_container")) {
