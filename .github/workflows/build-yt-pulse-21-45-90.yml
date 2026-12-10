@@ -113,7 +113,9 @@ jobs:
                   cp "$file" "output/source-layout-inspection/$(basename "$(dirname "$file")")_$(basename "$file")"
                 fi
               done
-          find "$RUNNER_TEMP/youtube-decoded/res/xml" -maxdepth 1 -type f -name "*.xml" -exec cp {} output/source-settings-xml/ \\; || true
+          if [ -d "$RUNNER_TEMP/youtube-decoded/res/xml" ]; then
+            find "$RUNNER_TEMP/youtube-decoded/res/xml" -maxdepth 1 -type f -name "*.xml" -print0 | while IFS= read -r -d "" file; do cp "$file" output/source-settings-xml/; done
+          fi
           echo "Source settings XML files:"
           find output/source-settings-xml -maxdepth 1 -type f -printf "%f\\n" | sort
           find output/source-layout-inspection -type f -maxdepth 1 -print
