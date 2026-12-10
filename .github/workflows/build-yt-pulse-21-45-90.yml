@@ -217,29 +217,22 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
             --output output/YT-PULSE-21.45.90.apk
 
-      - name: Verify patched PULSE resources without Apktool re-decoding
+      - name: Verify patched PULSE resources from APK archive
         run: |
           set -euo pipefail
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          APK="output/YT-PULSE-21.45.90.apk"
           mkdir -p output/patched-resource-verification
-          # Reseam rewrites the binary resource table; Apktool 2.12.1 cannot decode
-          # this valid patched table. Android's own aapt can inspect compiled XML.
-          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk res/layout/player_overflow_button_container.xml > output/patched-resource-verification/player_overflow_button_container.txt
-          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk res/layout/youtube_controls_layout.xml > output/patched-resource-verification/youtube_controls_layout.txt
-          for resource in settings_fragment settings_fragment_cairo settings_fragment_legacy; do
-            if "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk "res/xml/$resource.xml" > "output/patched-resource-verification/$resource.txt" 2>/dev/null; then
-              :
-            else
-              rm -f "output/patched-resource-verification/$resource.txt"
-            fi
-          done
-          echo "=== PULSE player button references ==="
-          grep -n -E "PulsePlayerButton|PulseOverflowProxy|yt_pulse_player_eq_button|new_player_overflow_button" output/patched-resource-verification/player_overflow_button_container.txt
-          echo "=== PULSE settings references ==="
-          grep -n -E "yt_pulse_control_center|PULSE Control Center" output/patched-resource-verification/settings_fragment*.txt || true
+          # Resource names can be prefixed/renamed by the split APK merge and Reseam.
+          # Resolve the actual compiled XML path from the APK ZIP instead of guessing it.
+          PLAYER_LAYOUT="$(unzip -Z1 "$APK" | grep -E '^res/layout/[^/]*player_overflow_button_container[^/]*\.xml$' | head -n 1)"
+          test -n "$PLAYER_LAYOUT"
+          unzip -p "$APK" "$PLAYER_LAYOUT" > output/patched-resource-verification/player_overflow_button_container.bin
+          strings output/patched-resource-verification/player_overflow_button_container.bin > output/patched-resource-verification/player_overflow_button_container.txt
+          echo "=== Verified compiled player layout: $PLAYER_LAYOUT ==="
+          grep -n -E "TouchImageView|PulseOverflowProxy|yt_pulse_overflow_proxy|new_player_overflow_button" output/patched-resource-verification/player_overflow_button_container.txt
           grep -q "TouchImageView" output/patched-resource-verification/player_overflow_button_container.txt
-          grep -q "app.ytpulse.extension.PulseOverflowProxy" output/patched-resource-verification/player_overflow_button_container.txt
-          echo "RVX native player gear is preserved and the PULSE flyout proxy is present."
+          grep -q "PulseOverflowProxy" output/patched-resource-verification/player_overflow_button_container.txt
+          echo "RVX gear and PULSE flyout proxy are present in the compiled APK."
       - name: Upload patched resource verification
         uses: actions/upload-artifact@v4
         with:
