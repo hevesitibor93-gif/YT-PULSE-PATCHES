@@ -32,7 +32,8 @@ public final class PulseOverflowProxy extends View {
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         setBackgroundColor(android.graphics.Color.TRANSPARENT);
         setOnClickListener(view -> {
-            View gear = findActivityView("player_overflow_button");
+            View gear = findActivityView("new_player_overflow_button");
+            if (gear == null) gear = findActivityView("player_overflow_button");
             if (gear != null) gear.performClick();
             postDelayed(PulseFlyoutMenu::attachToCurrentFlyout, 220L);
         });
