@@ -217,23 +217,29 @@ jobs:
             --option "rvx-patches/app.morphe.patches.youtube.layout.branding.customBrandingPatch.customName=YT PULSE" \
             --output output/YT-PULSE-21.45.90.apk
 
-      - name: Decode and verify patched PULSE player resources
+      - name: Verify patched PULSE resources without Apktool re-decoding
         run: |
           set -euo pipefail
-          java -jar "$RUNNER_TEMP/apktool.jar" d -f output/YT-PULSE-21.45.90.apk -o "$RUNNER_TEMP/yt-pulse-patched-decoded"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           mkdir -p output/patched-resource-verification
-          cp "$RUNNER_TEMP/yt-pulse-patched-decoded/res/layout/player_overflow_button_container.xml" output/patched-resource-verification/
-          cp "$RUNNER_TEMP/yt-pulse-patched-decoded/res/layout/youtube_controls_layout.xml" output/patched-resource-verification/
-          for file in "$RUNNER_TEMP/yt-pulse-patched-decoded"/res/xml/settings_fragment*.xml; do
-            [ -f "$file" ] && cp "$file" output/patched-resource-verification/
+          # Reseam rewrites the binary resource table; Apktool 2.12.1 cannot decode
+          # this valid patched table. Android's own aapt can inspect compiled XML.
+          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk res/layout/player_overflow_button_container.xml > output/patched-resource-verification/player_overflow_button_container.txt
+          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk res/layout/youtube_controls_layout.xml > output/patched-resource-verification/youtube_controls_layout.txt
+          for resource in settings_fragment settings_fragment_cairo settings_fragment_legacy; do
+            if "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk "res/xml/$resource.xml" > "output/patched-resource-verification/$resource.txt" 2>/dev/null; then
+              :
+            else
+              rm -f "output/patched-resource-verification/$resource.txt"
+            fi
           done
           echo "=== PULSE player button references ==="
-          grep -n -E "PulsePlayerButton|PulseOverflowProxy|yt_pulse_player_eq_button|new_player_overflow_button" output/patched-resource-verification/player_overflow_button_container.xml
+          grep -n -E "PulsePlayerButton|PulseOverflowProxy|yt_pulse_player_eq_button|new_player_overflow_button" output/patched-resource-verification/player_overflow_button_container.txt
           echo "=== PULSE settings references ==="
-          grep -n -E "yt_pulse_control_center|PULSE Control Center" output/patched-resource-verification/settings_fragment*.xml || true
-          grep -q "app.ytpulse.extension.PulsePlayerButton" output/patched-resource-verification/player_overflow_button_container.xml
-          grep -q "yt_pulse_player_eq_button" output/patched-resource-verification/player_overflow_button_container.xml
-          grep -q "app.ytpulse.extension.PulseOverflowProxy" output/patched-resource-verification/player_overflow_button_container.xml
+          grep -n -E "yt_pulse_control_center|PULSE Control Center" output/patched-resource-verification/settings_fragment*.txt || true
+          grep -q "app.ytpulse.extension.PulsePlayerButton" output/patched-resource-verification/player_overflow_button_container.txt
+          grep -q "yt_pulse_player_eq_button" output/patched-resource-verification/player_overflow_button_container.txt
+          grep -q "app.ytpulse.extension.PulseOverflowProxy" output/patched-resource-verification/player_overflow_button_container.txt
           echo "Patched player layout contains both PULSE views."
       - name: Upload patched resource verification
         uses: actions/upload-artifact@v4
