@@ -122,7 +122,7 @@ jobs:
           echo "Source settings XML files:"
           find output/source-settings-xml -maxdepth 1 -type f -printf "%f\\n" | sort
           # Export AndroidX Preference classes and call sites broadly.
-          find "$RUNNER_TEMP"/youtube-decoded/smali* -type f -iname '*Preference*.smali' -print -exec cp {} output/source-player-smali/ \\; || true
+          find "$RUNNER_TEMP"/youtube-decoded/smali* -type f -iname '*Preference*.smali' -print0 | while IFS= read -r -d "" file; do cp "$file" output/source-player-smali/; done
           grep -R -n -F 'Landroidx/preference/Preference;' "$RUNNER_TEMP"/youtube-decoded/smali* > output/source-player-smali/preference-call-sites.txt || true
           echo "Preference-related smali diagnostics:"
           find output/source-player-smali -maxdepth 1 -type f -iname '*Preference*' -printf '%f\\n' | sort
