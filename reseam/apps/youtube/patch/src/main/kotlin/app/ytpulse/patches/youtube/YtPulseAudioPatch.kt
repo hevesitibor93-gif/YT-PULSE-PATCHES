@@ -212,11 +212,14 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         // Patch that child layout directly; the parent controls layout only contains a ViewStub.
         if (resources.exists("layout", "player_overflow_button_container")) {
             resources.editXml("layout", "player_overflow_button_container") {
-                val hasGear = root.children.any {
-                    it.tag.endsWith("TouchImageView") &&
-                        (it["android:contentDescription"]?.contains("overflow") == true ||
-                         it["android:src"]?.contains("gear") == true)
-                }
+                // This dedicated container contains exactly one TouchImageView: the new settings gear.
+                // Resource-valued attributes are resolved to numeric IDs by the patch resource parser,
+                // so matching their source names (contentDescription/src) is unreliable here.
+                val gearChildren = root.children.filter { it.tag.endsWith("TouchImageView") }
+                val hasGear = gearChildren.isNotEmpty()
+                log.info("PULSE nested player overflow children: " + root.children.joinToString(" | ") {
+                    "${it.tag} id=${it["android:id"]} src=${it["android:src"]} desc=${it["android:contentDescription"]}"
+                })
                 val hasEq = root.children.any {
                     it["android:id"] == "@+id/yt_pulse_player_eq_button"
                 }
