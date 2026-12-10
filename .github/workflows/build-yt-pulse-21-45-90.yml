@@ -19,7 +19,7 @@ jobs:
       - name: Checkout YT PULSE patches
         uses: actions/checkout@v4
         with:
-          ref: pulse-youtube-21.45.90
+          ref: pulse-youtube-21.45.90-eq-dsp-fix
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -98,7 +98,7 @@ jobs:
           set -euo pipefail
           curl -fsSL -o "$RUNNER_TEMP/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar"
           java -jar "$RUNNER_TEMP/apktool.jar" d -f input/youtube-21.45.90-single.apk -o "$RUNNER_TEMP/youtube-decoded"
-          mkdir -p output/source-layout-inspection output/source-player-smali
+          mkdir -p output/source-layout-inspection output/source-player-smali output/source-settings-xml
           grep -R -l -F "Media progress reported outside media playback: " "$RUNNER_TEMP/youtube-decoded"/smali* > "$RUNNER_TEMP/player-method-files.txt" || true
           while IFS= read -r file; do
             test -n "$file" || continue
@@ -113,6 +113,9 @@ jobs:
                   cp "$file" "output/source-layout-inspection/$(basename "$(dirname "$file")")_$(basename "$file")"
                 fi
               done
+          find "$RUNNER_TEMP/youtube-decoded/res/xml" -maxdepth 1 -type f -name "*.xml" -exec cp {} output/source-settings-xml/ \\; || true
+          echo "Source settings XML files:"
+          find output/source-settings-xml -maxdepth 1 -type f -printf "%f\\n" | sort
           find output/source-layout-inspection -type f -maxdepth 1 -print
           find output/source-player-smali -type f -maxdepth 1 -print
       - name: Upload source player diagnostics
@@ -122,6 +125,7 @@ jobs:
           path: |
             output/source-layout-inspection/
             output/source-player-smali/
+            output/source-settings-xml/
           if-no-files-found: warn
           retention-days: 7
 
