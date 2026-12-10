@@ -201,7 +201,6 @@ jobs:
           "$RESEAM_BIN" patch input/youtube-21.45.90-single.apk \
             --bundle rvx-patches.reseam \
             --bundle reseam/build/reseam/yt-pulse.reseam \
-            --trust "$RVX_PUBLIC_KEY" \
             --trust "$YT_PULSE_PUBLIC_KEY" \
             --preset recommended \
             --abi arm64-v8a \
