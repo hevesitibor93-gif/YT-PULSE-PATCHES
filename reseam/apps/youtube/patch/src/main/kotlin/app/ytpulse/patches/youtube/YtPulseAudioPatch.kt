@@ -207,128 +207,18 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
 
-        // Keep YouTube's original gear button and forward its tap before adding the PULSE row.
-        val playerLayouts = listOf(
-            "youtube_controls_layout",
-            "youtube_cf_minimal_impact_controls_layout",
-            "youtube_cf_navigation_improvement_controls_layout",
-            "youtube_portrait_fullscreen_only_controls_layout",
-        )
-        var proxyCount = 0
-        playerLayouts.forEach { layoutName ->
-            val exists = resources.exists("layout", layoutName)
-            log.info("PULSE player layout lookup: $layoutName exists=$exists")
-            if (!exists) return@forEach
-            resources.editXml("layout", layoutName) {
-                val childSummary = root.children.joinToString(" | ") {
-                    "${it.tag} id=${it["android:id"]} src=${it["android:src"]} desc=${it["android:contentDescription"]}"
-                }
-                log.info("PULSE layout $layoutName root=${root.tag} directChildren=${root.children.size}: $childSummary")
-                // In YouTube 20.05.46 the compiled player_overflow_button resource
-                // is 0x7f0b0df1. Reseam exposes compiled XML references numerically.
-                val hasGear = root.children.any {
-                    it.tag.endsWith("TouchImageView") &&
-                        it["android:id"]?.endsWith("0x7f0b0df1") == true
+        // Keep RVX's native player layout unchanged. Add only a transparent tap
+        // proxy over the native overflow gear; the PULSE EQ row is injected into
+        // RVX's own flyout menu at runtime (Dialog and PopupWindow variants).
+        if (resources.exists("layout", "player_overflow_button_container")) {
+            resources.editXml("layout", "player_overflow_button_container") {
+                val gear = root.children.firstOrNull {
+                    it.tag.endsWith("TouchImageView")
                 }
                 val alreadyAdded = root.children.any {
                     it["android:id"] == "@+id/yt_pulse_overflow_proxy"
                 }
-                // Keep a dedicated PULSE shortcut beside (not on top of) the native gear.
-                val hasPlayerEq = root.children.any {
-                    it["android:id"] == "@+id/yt_pulse_player_eq_button"
-                }
-                if (hasGear && !hasPlayerEq) {
-                    root.appendChild(createElement("app.ytpulse.extension.PulsePlayerButton").apply {
-                        this["android:id"] = "@+id/yt_pulse_player_eq_button"
-                        this["android:layout_width"] = "65.0dip"
-                        this["android:layout_height"] = "65.0dip"
-                        this["android:layout_alignTop"] = "@id/player_overflow_button"
-                        this["android:layout_alignBottom"] = "@id/player_overflow_button"
-                        this["android:layout_toStartOf"] = "@id/player_overflow_button"
-                        this["android:layout_marginEnd"] = "36.0dip"
-                        this["android:background"] = "@android:color/transparent"
-                        this["android:contentDescription"] = "PULSE Equalizer"
-                    })
-                }
-
-                if (hasGear && !alreadyAdded) {
-                    root.appendChild(createElement("app.ytpulse.extension.PulseOverflowProxy").apply {
-                        this["android:id"] = "@+id/yt_pulse_overflow_proxy"
-                        this["android:layout_width"] = "44.0dip"
-                        this["android:layout_height"] = "44.0dip"
-                        this["android:layout_alignTop"] = "@id/player_overflow_button"
-                        this["android:layout_alignBottom"] = "@id/player_overflow_button"
-                        this["android:layout_alignStart"] = "@id/player_overflow_button"
-                        this["android:layout_alignEnd"] = "@id/player_overflow_button"
-                        this["android:background"] = "@android:color/transparent"
-                        this["android:clickable"] = "true"
-                        this["android:focusable"] = "false"
-                        this["android:importantForAccessibility"] = "no"
-                    })
-                    proxyCount++
-                }
-            }
-        }
-        // ViewStub supplies the inflated root's LayoutParams. Expand it or wrap_content
-        // leaves no horizontal room for the EQ shortcut beside the gear.
-        if (resources.exists("layout", "youtube_controls_layout")) {
-            resources.editXml("layout", "youtube_controls_layout") {
-                val overflowStub = root.children.firstOrNull {
-                    it.tag == "ViewStub" && it["android:id"]?.endsWith("0x7f0b0f77") == true
-                }
-                if (overflowStub != null) {
-                    overflowStub["android:layout_width"] = "96.0dip"
-                    log.info("PULSE expanded player_overflow_button_container_stub width to 96dp")
-                } else {
-                    log.warn("PULSE player overflow ViewStub not found by compiled id 0x7f0b0f77")
-                }
-            }
-        }
-
-        // YouTube 21.45.90 moved the gear into an inflated ConstraintLayout stub.
-        // Patch that child layout directly; the parent controls layout only contains a ViewStub.
-        if (resources.exists("layout", "player_overflow_button_container")) {
-            resources.editXml("layout", "player_overflow_button_container") {
-                // The original container is only as wide as the gear. Expand it to
-                // two button widths so the new EQ shortcut has actual horizontal space.
-                root["android:layout_width"] = "96.0dip"
-                // This dedicated container contains exactly one TouchImageView: the new settings gear.
-                // Resource-valued attributes are resolved to numeric IDs by the patch resource parser,
-                // so matching their source names (contentDescription/src) is unreliable here.
-                val gearChildren = root.children.filter { it.tag.endsWith("TouchImageView") }
-                val hasGear = gearChildren.isNotEmpty()
-                // The native gear was centered in the original wrap_content container.
-                // With a 96dp two-button container, anchor it to the right edge so the
-                // PULSE EQ button gets a full 48dp slot on its left instead of overlapping it.
-                gearChildren.firstOrNull()?.let { gear ->
-                    gear["app:layout_constraintStart_toStartOf"] = "@null"
-                    gear["app:layout_constraintEnd_toEndOf"] = "parent"
-                }
-                log.info("PULSE native gear right-aligned in expanded overflow container")
-                log.info("PULSE nested player overflow children: " + root.children.joinToString(" | ") {
-                    "${it.tag} id=${it["android:id"]} src=${it["android:src"]} desc=${it["android:contentDescription"]}"
-                })
-                val hasEq = root.children.any {
-                    it["android:id"] == "@+id/yt_pulse_player_eq_button"
-                }
-                val hasProxy = root.children.any {
-                    it["android:id"] == "@+id/yt_pulse_overflow_proxy"
-                }
-                log.info("PULSE nested player overflow layout: gear=$hasGear eq=$hasEq proxy=$hasProxy root=${root.tag}")
-                if (hasGear && !hasEq) {
-                    root.appendChild(createElement("app.ytpulse.extension.PulsePlayerButton").apply {
-                        this["android:id"] = "@+id/yt_pulse_player_eq_button"
-                        this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
-                        this["android:layout_height"] = "@dimen/controls_overlay_action_button_size"
-                        this["android:contentDescription"] = "PULSE Equalizer"
-                        this["android:background"] = "@android:color/transparent"
-                        this["app:layout_constraintStart_toStartOf"] = "parent"
-                        this["app:layout_constraintEnd_toStartOf"] = "@id/new_player_overflow_button"
-                        this["app:layout_constraintTop_toTopOf"] = "parent"
-                        this["app:layout_constraintBottom_toBottomOf"] = "parent"
-                    })
-                }
-                if (hasGear && !hasProxy) {
+                if (gear != null && !alreadyAdded) {
                     root.appendChild(createElement("app.ytpulse.extension.PulseOverflowProxy").apply {
                         this["android:id"] = "@+id/yt_pulse_overflow_proxy"
                         this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
@@ -342,13 +232,15 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                         this["app:layout_constraintTop_toTopOf"] = "@id/new_player_overflow_button"
                         this["app:layout_constraintBottom_toBottomOf"] = "@id/new_player_overflow_button"
                     })
-                    proxyCount++
+                    log.info("PULSE tap proxy attached to RVX native player overflow gear.")
+                } else {
+                    log.warn("PULSE overflow proxy not added: gear missing or proxy already exists.")
                 }
             }
         } else {
-            log.info("PULSE nested player overflow layout missing: player_overflow_button_container")
+            log.warn("PULSE player overflow container layout missing.")
         }
-        log.info("Added transparent PULSE tap proxy over the native YouTube player settings gear in $proxyCount layout(s).")
+
 
     }
 }
