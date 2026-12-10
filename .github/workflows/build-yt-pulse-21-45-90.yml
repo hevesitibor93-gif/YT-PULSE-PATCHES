@@ -186,11 +186,10 @@ jobs:
           gradle -p "$RUNNER_TEMP/rvx-source" bundle --no-daemon
           test -s "$RUNNER_TEMP/rvx-source/build/reseam/reseam-patches.reseam"
           cp "$RUNNER_TEMP/rvx-source/build/reseam/reseam-patches.reseam" rvx-patches.reseam
-          # The CLI's bundle-list output is not a stable machine-readable interface.
-          # The actual patch command below verifies bundle trust and patch compatibility.
+          # Bundle existence is checked here; the patch command verifies trust and compatibility.
           RVX_PUBLIC_KEY="$YT_PULSE_PUBLIC_KEY"
           test -n "$RVX_PUBLIC_KEY"
-          "$RESEAM_BIN" bundle info rvx-patches.reseam
+          test -s rvx-patches.reseam
 
       - name: Apply RVX and YT PULSE patches together
         env:
