@@ -15,6 +15,7 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import app.reseam.runtime.Export;
@@ -35,32 +36,69 @@ public final class PulseFlyoutMenu {
     }
 
     private static void retryAttach(int attempt) {
-        Dialog dialog = currentFlyout();
-        if (dialog != null && dialog.isShowing()) {
-            attach(dialog);
+        Object flyout = currentFlyout();
+        if (flyout != null) {
+            attach(flyout);
             return;
         }
-        if (attempt < 15) MAIN.postDelayed(() -> retryAttach(attempt + 1), 80L);
+        if (attempt < 20) MAIN.postDelayed(() -> retryAttach(attempt + 1), 80L);
     }
 
-    private static Dialog currentFlyout() {
+    /**
+     * RVX supports both legacy Dialog flyouts and the newer PopupWindow player menu.
+     * YouTube 21.45.90 can use the latter, so looking only at flyoutDialog silently
+     * skipped the PULSE row even though the native menu opened correctly.
+     */
+    private static Object currentFlyout() {
         try {
             Class<?> flyoutUtils = Class.forName(
                 "app.morphe.extension.youtube.patches.utils.FlyoutUtils"
             );
-            Field dialogField = flyoutUtils.getDeclaredField("flyoutDialog");
-            dialogField.setAccessible(true);
-            Object value = dialogField.get(null);
-            return value instanceof Dialog ? (Dialog) value : null;
+            Object dialog = readStaticField(flyoutUtils, "flyoutDialog");
+            if (dialog instanceof Dialog && ((Dialog) dialog).isShowing()) return dialog;
+
+            Object popup = readStaticField(flyoutUtils, "flyoutPopupWindow");
+            if (popup instanceof PopupWindow && ((PopupWindow) popup).isShowing()) return popup;
         } catch (Throwable ignored) {
-            return null;
         }
+        return null;
     }
 
-    private static void attach(Dialog dialog) {
-        Window window = dialog.getWindow();
-        if (window == null) return;
-        View decor = window.getDecorView();
+    private static Object readStaticField(Class<?> owner, String name) throws Exception {
+        Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(null);
+    }
+
+    private static boolean isShowing(Object flyout) {
+        if (flyout instanceof Dialog) return ((Dialog) flyout).isShowing();
+        if (flyout instanceof PopupWindow) return ((PopupWindow) flyout).isShowing();
+        return false;
+    }
+
+    private static void dismiss(Object flyout) {
+        if (flyout instanceof Dialog) ((Dialog) flyout).dismiss();
+        else if (flyout instanceof PopupWindow) ((PopupWindow) flyout).dismiss();
+    }
+
+    private static void attach(Object flyout) {
+        final View decor;
+        final Context flyoutContext;
+        if (flyout instanceof Dialog) {
+            Dialog dialog = (Dialog) flyout;
+            Window window = dialog.getWindow();
+            if (window == null) return;
+            decor = window.getDecorView();
+            flyoutContext = dialog.getContext();
+        } else if (flyout instanceof PopupWindow) {
+            PopupWindow popup = (PopupWindow) flyout;
+            decor = popup.getContentView();
+            if (decor == null) return;
+            flyoutContext = decor.getContext();
+        } else {
+            return;
+        }
+
         ViewTreeObserver observer = decor.getViewTreeObserver();
         if (!observer.isAlive()) return;
 
@@ -69,7 +107,7 @@ public final class PulseFlyoutMenu {
 
             @Override
             public boolean onPreDraw() {
-                if (finished || !dialog.isShowing()) {
+                if (finished || !isShowing(flyout)) {
                     remove();
                     return true;
                 }
@@ -84,13 +122,13 @@ public final class PulseFlyoutMenu {
                     }
                 }
 
-                Activity activity = findActivity(dialog.getContext());
+                Activity activity = findActivity(flyoutContext);
                 if (activity == null) {
                     remove();
                     return true;
                 }
 
-                View row = createMenuRow(activity, dialog);
+                View row = createMenuRow(activity, flyout);
                 menu.addView(row, Math.min(1, menu.getChildCount()));
                 menu.requestLayout();
                 remove();
@@ -153,7 +191,7 @@ public final class PulseFlyoutMenu {
         return false;
     }
 
-    private static View createMenuRow(Activity activity, Dialog dialog) {
+    private static View createMenuRow(Activity activity, Object flyout) {
         LinearLayout row = new LinearLayout(activity);
         row.setTag(TAG);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -180,7 +218,7 @@ public final class PulseFlyoutMenu {
         ));
 
         row.setOnClickListener(view -> {
-            dialog.dismiss();
+            dismiss(flyout);
             Window activityWindow = activity.getWindow();
             View anchor = activityWindow == null ? view : activityWindow.getDecorView();
             anchor.post(() -> PulseEqualizerDialog.show(activity));
