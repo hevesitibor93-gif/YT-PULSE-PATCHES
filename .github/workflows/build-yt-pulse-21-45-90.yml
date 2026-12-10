@@ -1,11 +1,14 @@
 name: Build YT PULSE 21.45.90 APK
 
 on:
+  push:
+    branches:
+      - pulse-youtube-21.45.90-eq-dsp-fix
   workflow_dispatch:
     inputs:
       source_url:
-        description: "Single-use Dropbox download URL for the verified YouTube 21.45.90 APKM"
-        required: true
+        description: "Optional Dropbox URL override; otherwise the configured original YouTube APKM link is used"
+        required: false
         type: string
 
 permissions:
@@ -68,7 +71,7 @@ jobs:
 
       - name: Download and verify YouTube 21.45.90 APKM
         env:
-          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.source_url || vars.YOUTUBE_APKM_URL || 'https://www.dropbox.com/scl/fi/jeluxsgjay6i9ueyd3ocq/youtube-21.45.90.apkm?rlkey=hy6l6z4q8x5ogzqm6gmnjsh1g&st=j7jw4yay&dl=1' }}
         run: |
           set -euo pipefail
           mkdir -p input input/apkm
