@@ -264,3 +264,5 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
 
     }
 }
+
+// Build trigger: verify the YouTube 21.45.90 player and settings integration fixes.
