@@ -184,7 +184,7 @@ jobs:
           PY
           grep -A7 -F 'private val preferencePerformClick' "$SETTINGS_ENTRY"
           gradle -p "$RUNNER_TEMP/rvx-source" bundle --no-daemon
-          test -s "$RUNNER_TEMP/rvx-source/build/reseam/reseam-patches.reseam"
+          test -s "$RUNNER_TEMP/rvx-source/build/reseam/rvx-patches.reseam"
           cp "$RUNNER_TEMP/rvx-source/build/reseam/reseam-patches.reseam" rvx-patches.reseam
           # Bundle existence is checked here; the patch command verifies trust and compatibility.
           RVX_PUBLIC_KEY="$YT_PULSE_PUBLIC_KEY"
