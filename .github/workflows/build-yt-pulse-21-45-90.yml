@@ -268,6 +268,7 @@ jobs:
           test -s "$APK"
           grep -Fq "PULSE Control Center inserted as first PreferenceScreen entry" output/patch-apply.log
           grep -Fq "PULSE hooked RVX Dialog and PopupWindow flyout lifecycle entry points." output/patch-apply.log
+          grep -Fq "PULSE native PCM processor hooked to YouTube 21.45.90 dul.a() AudioSink builder." output/patch-apply.log
           : > "$VERIFY/dex-strings.txt"
           while IFS= read -r dex; do
             unzip -p "$APK" "$dex" | strings >> "$VERIFY/dex-strings.txt"
@@ -278,6 +279,9 @@ jobs:
           grep -F "setBottomSheetFlyout" "$VERIFY/dex-strings.txt"
           grep -F "setPopupWindowFlyout" "$VERIFY/dex-strings.txt"
           grep -F "PULSE hangszínszabályzó" "$VERIFY/dex-strings.txt"
+          grep -F "PulseNativeAudioProcessor" "$VERIFY/dex-strings.txt"
+          grep -F "PulseNativeAudioProcessorFactory" "$VERIFY/dex-strings.txt"
+          grep -F "Native processor injection failed" "$VERIFY/dex-strings.txt"
           unzip -p "$APK" resources.arsc | strings > "$VERIFY/resource-strings.txt"
           grep -F "PULSE Control Center" "$VERIFY/resource-strings.txt"
           echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
