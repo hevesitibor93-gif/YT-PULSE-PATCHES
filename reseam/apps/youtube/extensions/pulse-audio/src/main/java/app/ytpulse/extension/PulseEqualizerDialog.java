@@ -29,6 +29,7 @@ public final class PulseEqualizerDialog {
         content.setOrientation(LinearLayout.VERTICAL);
         int padding = dp(activity, 8);
         content.setPadding(padding, padding, padding, padding);
+        content.setBackgroundColor(0xFF10151D);
 
         PulseNativeProfile.ensureInitialized();
 
@@ -37,7 +38,7 @@ public final class PulseEqualizerDialog {
         engineRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView engineStatus = new TextView(activity);
         engineStatus.setTextSize(12f);
-        engineStatus.setTextColor(Color.WHITE);
+        engineStatus.setTextColor(0xFF55E6A5);
         engineStatus.setText(PulseSettings.nativeEngineEnabled.getValue()
             ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
         Switch nativeSwitch = new Switch(activity);
@@ -62,6 +63,8 @@ public final class PulseEqualizerDialog {
         subBassLabel.setTextSize(12f);
         SeekBar subBassSlider = new SeekBar(activity);
         subBassSlider.setMax(48);
+        subBassSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFB74D));
+        subBassSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFB74D));
         subBassSlider.setProgress(Math.round(
             (PulseSettings.nativeEngineEnabled.getValue()
                 ? PulseSettings.subBassDb.getValue().floatValue()
@@ -90,6 +93,8 @@ public final class PulseEqualizerDialog {
         widthLabel.setTextSize(12f);
         SeekBar widthSlider = new SeekBar(activity);
         widthSlider.setMax(200);
+        widthSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF55E6A5));
+        widthSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFF55E6A5));
         widthSlider.setProgress(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()));
         TextView widthValue = new TextView(activity);
         widthValue.setTextColor(0xFF55E6A5);
@@ -132,6 +137,8 @@ public final class PulseEqualizerDialog {
         reverbMixLabel.setTextSize(12f);
         SeekBar reverbMixSlider = new SeekBar(activity);
         reverbMixSlider.setMax(40);
+        reverbMixSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFB58CFF));
+        reverbMixSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFB58CFF));
         reverbMixSlider.setProgress(Math.round(PulseSettings.nativeReverbMix.getValue().floatValue()));
         TextView reverbMixValue = new TextView(activity);
         reverbMixValue.setTextColor(0xFFB58CFF);
@@ -295,6 +302,10 @@ public final class PulseEqualizerDialog {
             "31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"
         };
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private static final int[] SPECTRUM = {
+            0xFFFF5C7A, 0xFFFF9F43, 0xFFFFD166, 0xFFB8E986, 0xFF55E6A5,
+            0xFF43D9D9, 0xFF4DB6FF, 0xFF7C9CFF, 0xFFB58CFF, 0xFFFF7BD5
+        };
         private final float density;
 
         EqualizerView(Activity activity) {
@@ -330,16 +341,15 @@ public final class PulseEqualizerDialog {
 
                 paint.setStrokeWidth(d(2.5f));
                 paint.setStrokeCap(Paint.Cap.ROUND);
-                paint.setColor(0xFF555B66);
+                paint.setColor(0xFF39414D);
                 canvas.drawLine(x, top, x, bottom, paint);
 
                 paint.setStrokeWidth(d(3.5f));
-                int[] spectrum = {0xFFFF5C7A, 0xFFFF9F43, 0xFFFFD166, 0xFFB8E986, 0xFF55E6A5, 0xFF43D9D9, 0xFF4DB6FF, 0xFF7C9CFF, 0xFFB58CFF, 0xFFFF7BD5};
-                paint.setColor(spectrum[i]);
+                paint.setColor(SPECTRUM[i]);
                 canvas.drawLine(x, center, x, y, paint);
 
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(Color.WHITE);
+                paint.setColor(SPECTRUM[i]);
                 canvas.drawCircle(x, y, d(5), paint);
 
                 paint.setTextAlign(Paint.Align.CENTER);
