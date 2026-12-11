@@ -166,7 +166,6 @@ public final class PulseNativeAudioProcessor extends bnr {
                 for (int channel = 0; channel < channelCount; channel++) {
                     peak = Math.max(peak, Math.abs(processedSamples[sampleIndex - channelCount + channel]));
                 }
-                }
             }
 
             float outputGainDb = Math.max(-12.0f, Math.min(12.0f,
