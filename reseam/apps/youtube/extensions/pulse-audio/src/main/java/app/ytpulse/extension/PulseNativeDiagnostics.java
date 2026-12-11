@@ -29,14 +29,14 @@ public final class PulseNativeDiagnostics {
         lastError = message == null ? "unknown" : message;
     }
     public static String snapshot() {
-        return "PULSE DSP állapot\\n"
-            + "AudioSink hook elérte: " + (factoryCalls > 0 ? "IGEN" : "NEM") + " (" + factoryCalls + ")\\n"
-            + "Natív processzor bekötve: " + (injections > 0 ? "IGEN" : "NEM") + " (" + injections + ")\\n"
-            + "Hangformátum elfogadva/elutasítva: " + accepted + "/" + rejected + "\\n"
-            + "Utolsó formátum: " + lastFormat + "\\n"
-            + "PCM blokkok: " + pcmBuffers + " | minták: " + pcmFrames + "\\n"
-            + "Natív DSP által feldolgozott blokkok: " + activeBuffers + "\\n"
-            + "Utolsó PCM: " + lastPcm + "\\n"
+        return "PULSE DSP állapot\n"
+            + "AudioSink hook elérte: " + (factoryCalls > 0 ? "IGEN" : "NEM") + " (" + factoryCalls + ")\n"
+            + "Natív processzor bekötve: " + (injections > 0 ? "IGEN" : "NEM") + " (" + injections + ")\n"
+            + "Hangformátum elfogadva/elutasítva: " + accepted + "/" + rejected + "\n"
+            + "Utolsó formátum: " + lastFormat + "\n"
+            + "PCM blokkok: " + pcmBuffers + " | minták: " + pcmFrames + "\n"
+            + "Natív DSP által feldolgozott blokkok: " + activeBuffers + "\n"
+            + "Utolsó PCM: " + lastPcm + "\n"
             + "Utolsó hiba: " + lastError;
     }
 }
