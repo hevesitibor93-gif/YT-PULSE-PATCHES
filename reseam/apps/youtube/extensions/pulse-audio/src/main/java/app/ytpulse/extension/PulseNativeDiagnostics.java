@@ -3,7 +3,8 @@ package app.ytpulse.extension;
 import app.ytpulse.settings.PulseSettings;
 
 public final class PulseNativeDiagnostics {
-    private static volatile int factoryCalls, injections, accepted, rejected;
+    private static volatile int factoryCalls, injections, accepted, rejected, audioSessionId;
+    private static volatile boolean androidEffectsActive;
     private static volatile long pcmBuffers, pcmFrames, processedBuffers, passthroughBuffers, failedBuffers;
     private static volatile String lastFormat = "not reached";
     private static volatile String lastPcm = "not reached";
@@ -26,6 +27,8 @@ public final class PulseNativeDiagnostics {
         pcmFrames += frames;
         lastPcm = bytes + " bytes / " + frames + " frames; native requested=" + active;
     }
+    public static void audioSessionChanged(int id) { audioSessionId = id; }
+    public static void androidEffectsState(boolean active) { androidEffectsActive = active; }
     public static void pcmProcessed() { processedBuffers++; }
     public static void pcmPassthrough() { passthroughBuffers++; }
     public static void pcmFailed(String message) {
@@ -42,6 +45,8 @@ public final class PulseNativeDiagnostics {
             + "PULSE motor: " + (PulseSettings.engineEnabled.getValue() ? "BE" : "KI") + "\n"
             + "Natív DSP kapcsoló: " + (PulseSettings.nativeEngineEnabled.getValue() ? "BE" : "KI") + "\n"
             + "Natív profil inicializálva: " + (PulseSettings.nativeProfileInitialized.getValue() ? "IGEN" : "NEM") + "\n"
+            + "AudioTrack session ID: " + audioSessionId + "\n"
+            + "Android PULSE effektek aktívak: " + (androidEffectsActive ? "IGEN" : "NEM") + "\n"
             + "DSP aktiválási várakozás: " + PulseNativeProfile.activationDelayRemainingMs() + " ms\n"
             + "Hangformátum elfogadva/elutasítva: " + accepted + "/" + rejected + "\n"
             + "Utolsó formátum: " + lastFormat + "\n"
