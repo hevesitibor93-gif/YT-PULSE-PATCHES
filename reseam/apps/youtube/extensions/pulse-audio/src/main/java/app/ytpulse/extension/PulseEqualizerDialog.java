@@ -117,19 +117,6 @@ public final class PulseEqualizerDialog {
 
         widthValue.setText(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()) + "%");
 
-        TextView diagnosticsView = new TextView(activity);
-        diagnosticsView.setTextColor(0xFFB8C0CC);
-        diagnosticsView.setTextSize(10f);
-        diagnosticsView.setTextIsSelectable(true);
-        diagnosticsView.setPadding(dp(activity, 4), dp(activity, 8), dp(activity, 4), dp(activity, 8));
-        diagnosticsView.setText(PulseNativeDiagnostics.snapshot());
-        content.addView(diagnosticsView);
-        Button refreshDiagnostics = new Button(activity);
-        refreshDiagnostics.setText("Diagnosztika frissítése");
-        refreshDiagnostics.setOnClickListener(view ->
-            diagnosticsView.setText(PulseNativeDiagnostics.snapshot()));
-        content.addView(refreshDiagnostics);
-
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
             engineStatus.setText(nativeMode ? "PULSE NATÍV DSP" : "ANDROID HANG");
