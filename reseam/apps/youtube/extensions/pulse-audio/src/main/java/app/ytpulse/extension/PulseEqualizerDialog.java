@@ -82,7 +82,7 @@ public final class PulseEqualizerDialog {
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
         ));
         subBassRow.addView(subBassValue);
-        content.addView(subBassRow);
+        addSliderRow(content, subBassRow, activity);
 
         LinearLayout widthRow = new LinearLayout(activity);
         widthRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -104,7 +104,7 @@ public final class PulseEqualizerDialog {
         widthRow.addView(widthLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
         widthRow.addView(widthSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         widthRow.addView(widthValue);
-        content.addView(widthRow);
+        addSliderRow(content, widthRow, activity);
         widthSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (!fromUser) return;
@@ -148,7 +148,7 @@ public final class PulseEqualizerDialog {
         reverbMixRow.addView(reverbMixLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
         reverbMixRow.addView(reverbMixSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         reverbMixRow.addView(reverbMixValue);
-        content.addView(reverbMixRow);
+        addSliderRow(content, reverbMixRow, activity);
         reverbSwitch.setOnCheckedChangeListener((button, checked) ->
             PulseSettings.nativeReverbEnabled.setValue(checked));
         reverbMixSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -183,7 +183,7 @@ public final class PulseEqualizerDialog {
         reverbRoomRow.addView(reverbRoomLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
         reverbRoomRow.addView(reverbRoomSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         reverbRoomRow.addView(reverbRoomValue);
-        content.addView(reverbRoomRow);
+        addSliderRow(content, reverbRoomRow, activity);
         reverbRoomValue.setText(Math.round(PulseSettings.nativeReverbRoom.getValue().floatValue()) + "%");
         reverbRoomSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -270,6 +270,25 @@ public final class PulseEqualizerDialog {
                 WindowManager.LayoutParams.WRAP_CONTENT
             );
         }
+    }
+
+    private static void addSliderRow(LinearLayout parent, LinearLayout row, Activity activity) {
+        int spacing = dp(activity, 7);
+        row.setPadding(0, dp(activity, 5), 0, dp(activity, 5));
+        row.setMinimumHeight(dp(activity, 56));
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child instanceof SeekBar) {
+                child.setMinimumHeight(dp(activity, 48));
+            }
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.topMargin = spacing;
+        params.bottomMargin = spacing;
+        parent.addView(row, params);
     }
 
     private static void dialogSettings(Activity activity) {
