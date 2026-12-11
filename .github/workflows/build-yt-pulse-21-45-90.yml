@@ -284,7 +284,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump resources "$APK" > "$VERIFY/resource-dump.txt"
           grep -F "string/yt_pulse_control_center_title" "$VERIFY/resource-dump.txt"
           grep -F "string/equalizer" "$VERIFY/resource-dump.txt"
-          grep -F "PULSE hangszínszabályzó" "$VERIFY/resource-dump.txt"
+          # The flyout label is a Java/Dex literal, not an Android resource; verify its class and public RVX menu API above.
           echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
 
       - name: Upload patched resource verification
