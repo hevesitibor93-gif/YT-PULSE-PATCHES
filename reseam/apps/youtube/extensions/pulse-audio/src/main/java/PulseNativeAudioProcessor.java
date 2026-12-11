@@ -11,7 +11,7 @@ import app.ytpulse.extension.PulseNativeProfile;
  * bnr is Media3 BaseAudioProcessor in YouTube 20.05.46.
  * Extend it so Media3 owns the pending-format, output-buffer and EOS lifecycle.
  */
-public final class PulseNativeAudioProcessor extends bnr {
+public final class PulseNativeAudioProcessor implements bnq {
     private static final float[] FREQUENCIES = {
         31.5f, 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f
     };
@@ -39,19 +39,20 @@ public final class PulseNativeAudioProcessor extends bnr {
     private int[] reverbIndexD = new int[0];
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
+    private boolean inputEnded;
+    private static final ByteBuffer EMPTY_BUFFER = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder());
+    private ByteBuffer outputBuffer = EMPTY_BUFFER;
     // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
     private float[] processingSamples = new float[0];
     private static volatile boolean loggedPcm;
     private static final String TAG = "YTPULSE_NATIVE";
 
-    /** BaseAudioProcessor hook: validate and stage the incoming PCM format. */
+    /** AudioProcessor.configure: configure immediately, as required by the direct bnq contract. */
     @Override
-    protected bno j(bno format) {
+    public bno b(bno format) {
         if (format == null || format.b < 8000 || format.c < 1 || format.c > 8
                 || (format.d != 2 && format.d != 4)) {
-            pendingSampleRate = 0;
-            pendingChannelCount = 0;
-            pendingEncoding = 0;
+            clearFormat();
             PulseNativeDiagnostics.rejectedFormat(
                 format == null ? "null format" : "unsupported format");
             return bno.a;
@@ -60,8 +61,11 @@ public final class PulseNativeAudioProcessor extends bnr {
         pendingSampleRate = format.b;
         pendingChannelCount = format.c;
         pendingEncoding = format.d;
+        activateFormat();
+        inputEnded = false;
+        outputBuffer = EMPTY_BUFFER;
         PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
-        Log.i(TAG, "FORMAT staged: rate=" + format.b
+        Log.i(TAG, "FORMAT accepted: rate=" + format.b
             + " channels=" + format.c + " encoding=" + format.d);
         return format;
     }
@@ -69,14 +73,14 @@ public final class PulseNativeAudioProcessor extends bnr {
     /** AudioProcessor.queueInput. BaseAudioProcessor supplies getOutput/EOS semantics. */
     @Override
     public void f(ByteBuffer input) {
-        if (input == null || !input.hasRemaining() || !isConfiguredActive()) return;
+        if (input == null || !input.hasRemaining() || !h()) return;
 
         final ByteBuffer original = input.duplicate();
         final int bytesPerSample = encoding == 2 ? 2 : 4;
         final int frameSize = bytesPerSample * channelCount;
         final int byteCount = input.remaining();
         final int frames = byteCount / frameSize;
-        final ByteBuffer outputBuffer = k(byteCount).order(ByteOrder.nativeOrder());
+        outputBuffer = ByteBuffer.allocateDirect(byteCount).order(ByteOrder.nativeOrder());
 
         final boolean nativeActive;
         try {
@@ -205,9 +209,8 @@ public final class PulseNativeAudioProcessor extends bnr {
         outputBuffer.flip();
     }
 
-    /** BaseAudioProcessor hook called after Media3 flushes a new format into service. */
-    @Override
-    protected void l() {
+    /** Allocate DSP state for the accepted PCM format. */
+    private void activateFormat() {
         sampleRate = pendingSampleRate;
         channelCount = pendingChannelCount;
         encoding = pendingEncoding;
@@ -235,12 +238,26 @@ public final class PulseNativeAudioProcessor extends bnr {
         wasNativeActive = false;
     }
 
-    /** BaseAudioProcessor hook called by Media3 reset(). */
+    /** AudioProcessor.getOutput: transfer ownership of the current output buffer. */
     @Override
-    protected void m() {
-        pendingSampleRate = 0;
-        pendingChannelCount = 0;
-        pendingEncoding = 0;
+    public ByteBuffer c() {
+        ByteBuffer result = outputBuffer;
+        outputBuffer = EMPTY_BUFFER;
+        return result;
+    }
+
+    /** AudioProcessor.flush: discard pending output and reset filter state. */
+    @Override
+    public void d() {
+        outputBuffer = EMPTY_BUFFER;
+        inputEnded = false;
+        resetFilterState();
+    }
+
+    /** AudioProcessor.reset. */
+    @Override
+    public void e() {
+        d();
         clearFormat();
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
@@ -250,16 +267,25 @@ public final class PulseNativeAudioProcessor extends bnr {
         processingSamples = new float[0];
     }
 
-    /** BaseAudioProcessor owns the end-of-stream state and drain semantics. */
+    /** AudioProcessor.queueEndOfStream. PULSE adds no delayed tail samples. */
     @Override
-    protected void n() {
-        // No delayed samples are generated by the PULSE processor.
+    public void g() {
+        inputEnded = true;
     }
 
-    private boolean isConfiguredActive() {
+    /** AudioProcessor.isActive. */
+    @Override
+    public boolean h() {
         return sampleRate > 0 && channelCount > 0
             && (encoding == 2 || encoding == 4);
     }
+
+    /** AudioProcessor.isEnded: wait until the final queued PCM buffer is consumed. */
+    @Override
+    public boolean i() {
+        return inputEnded && !outputBuffer.hasRemaining();
+    }
+
 
     public static synchronized void ensureNativeProfileInitialized() {
         PulseNativeProfile.ensureInitialized();
