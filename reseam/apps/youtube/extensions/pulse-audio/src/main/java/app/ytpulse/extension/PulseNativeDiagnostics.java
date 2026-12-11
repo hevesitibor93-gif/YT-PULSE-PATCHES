@@ -4,6 +4,9 @@ public final class PulseNativeDiagnostics {
     private static volatile int factoryCalls, injections, accepted, rejected;
     private static volatile long pcmBuffers, pcmFrames, activeBuffers;
     private static volatile long outputBuffers, outputBytes, eosCalls, endedChecks, endedTrue;
+    private static volatile long configureCalls, flushCalls, pcmAfterEos, endedChecksAfterEos, endedTrueAfterEos;
+    private static volatile int outputBytesAtEos;
+    private static volatile String lastLifecycle = "startup";
     private static volatile String lastFormat = "not reached";
     private static volatile String lastPcm = "not reached";
     private static volatile String lastError = "none";
@@ -14,6 +17,8 @@ public final class PulseNativeDiagnostics {
     public static void processorInjected(int count) { injections++; }
     public static void acceptedFormat(int rate, int channels, int encoding) {
         accepted++;
+        configureCalls++;
+        lastLifecycle = "configure(" + rate + "," + channels + "," + encoding + ")";
         lastFormat = rate + " Hz / " + channels + " ch / encoding " + encoding;
     }
     public static void rejectedFormat(String reason) {
@@ -22,18 +27,23 @@ public final class PulseNativeDiagnostics {
     }
     public static void pcmReceived(int bytes, int frames, boolean active) {
         pcmBuffers++;
+        if (eosCalls > 0) { pcmAfterEos++; lastLifecycle = "PCM after EOS"; }
         pcmFrames += frames;
         lastPcm = bytes + " bytes / " + frames + " frames";
         if (active) activeBuffers++;
     }
     public static void outputBufferTaken(int bytes) {
         outputBuffers++;
+        lastLifecycle = "getOutput(" + bytes + " bytes)";
         outputBytes += Math.max(0, bytes);
     }
-    public static void endOfStream() { eosCalls++; }
-    public static void endedCheck(boolean ended) {
+    public static void flush(int pendingBytes) { flushCalls++; lastLifecycle = "flush(" + pendingBytes + " pending bytes)"; }
+    public static void endOfStream(int pendingBytes) { eosCalls++; outputBytesAtEos = pendingBytes; lastLifecycle = "EOS(" + pendingBytes + " pending bytes)"; }
+    public static void endedCheck(boolean ended, boolean inputEnded, int pendingBytes) {
         endedChecks++;
         if (ended) endedTrue++;
+        if (eosCalls > 0) { endedChecksAfterEos++; if (ended) endedTrueAfterEos++; }
+        lastLifecycle = "isEnded=" + ended + " inputEnded=" + inputEnded + " pending=" + pendingBytes;
     }
     public static void error(String message) {
         lastError = message == null ? "unknown" : message;
