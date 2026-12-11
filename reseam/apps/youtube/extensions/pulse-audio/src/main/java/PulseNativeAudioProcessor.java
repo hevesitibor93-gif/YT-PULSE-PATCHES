@@ -117,6 +117,14 @@ public final class PulseNativeAudioProcessor extends bnr {
             float[] processedSamples = processingSamples;
             float peak = 0.0f;
             int sampleIndex = 0;
+            final float stereoWidth = Math.max(0.0f, Math.min(2.0f,
+                PulseSettings.nativeStereoWidth.getValue().floatValue() / 100.0f));
+            final boolean reverbOn = PulseSettings.nativeReverbEnabled.getValue();
+            final float reverbMix = Math.max(0.0f, Math.min(0.40f,
+                PulseSettings.nativeReverbMix.getValue().floatValue() / 100.0f));
+            final float reverbRoom = Math.max(0.10f, Math.min(1.0f,
+                PulseSettings.nativeReverbRoom.getValue().floatValue() / 100.0f));
+            final float reverbFeedback = 0.35f + reverbRoom * 0.38f;
             for (int frame = 0; frame < frames; frame++) {
                 for (int channel = 0; channel < channelCount; channel++) {
                     float sample = encoding == 2
@@ -137,30 +145,22 @@ public final class PulseNativeAudioProcessor extends bnr {
                     float right = processedSamples[sampleIndex - 1];
                     float mid = (left + right) * 0.5f;
                     float side = (left - right) * 0.5f;
-                    float width = Math.max(0.0f, Math.min(2.0f,
-                        PulseSettings.nativeStereoWidth.getValue().floatValue() / 100.0f));
-                    left = mid + side * width;
-                    right = mid - side * width;
+                    left = mid + side * stereoWidth;
+                    right = mid - side * stereoWidth;
                     processedSamples[sampleIndex - 2] = left;
                     processedSamples[sampleIndex - 1] = right;
                 }
-                boolean reverbOn = PulseSettings.nativeReverbEnabled.getValue();
                 if (reverbOn) {
-                    float mix = Math.max(0.0f, Math.min(0.40f,
-                        PulseSettings.nativeReverbMix.getValue().floatValue() / 100.0f));
-                    float room = Math.max(0.10f, Math.min(1.0f,
-                        PulseSettings.nativeReverbRoom.getValue().floatValue() / 100.0f));
-                    float feedback = 0.35f + room * 0.38f;
                     for (int channel = 0; channel < channelCount; channel++) {
                         int index = sampleIndex - channelCount + channel;
                         float dry = processedSamples[index];
                         float a = reverbDelayA[channel][reverbIndexA[channel]];
                         float b = reverbDelayB[channel][reverbIndexB[channel]];
-                        reverbDelayA[channel][reverbIndexA[channel]] = dry + a * feedback;
-                        reverbDelayB[channel][reverbIndexB[channel]] = dry + b * (feedback * 0.91f);
+                        reverbDelayA[channel][reverbIndexA[channel]] = dry + a * reverbFeedback;
+                        reverbDelayB[channel][reverbIndexB[channel]] = dry + b * (reverbFeedback * 0.91f);
                         reverbIndexA[channel] = (reverbIndexA[channel] + 1) % reverbDelayA[channel].length;
                         reverbIndexB[channel] = (reverbIndexB[channel] + 1) % reverbDelayB[channel].length;
-                        processedSamples[index] = dry * (1.0f - mix) + (a + b) * (0.25f * mix);
+                        processedSamples[index] = dry * (1.0f - reverbMix) + (a + b) * (0.25f * reverbMix);
                     }
                 }
                 for (int channel = 0; channel < channelCount; channel++) {
@@ -300,6 +300,10 @@ public final class PulseNativeAudioProcessor extends bnr {
         encoding = 0;
         eqFilters = new Biquad[0][];
         subFilters = new Biquad[0];
+        reverbDelayA = new float[0][];
+        reverbDelayB = new float[0][];
+        reverbIndexA = new int[0];
+        reverbIndexB = new int[0];
         wasNativeActive = false;
     }
 
