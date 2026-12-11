@@ -278,12 +278,12 @@ jobs:
           grep -F "addFlyoutButton" "$VERIFY/dex-strings.txt"
           grep -F "setBottomSheetFlyout" "$VERIFY/dex-strings.txt"
           grep -F "setPopupWindowFlyout" "$VERIFY/dex-strings.txt"
-          grep -F "PULSE hangszínszabályzó" "$VERIFY/dex-strings.txt"
           grep -F "PulseNativeAudioProcessor" "$VERIFY/dex-strings.txt"
           grep -F "PulseNativeAudioProcessorFactory" "$VERIFY/dex-strings.txt"
           grep -F "Native processor injection failed" "$VERIFY/dex-strings.txt"
           unzip -p "$APK" resources.arsc | strings > "$VERIFY/resource-strings.txt"
           grep -F "PULSE Control Center" "$VERIFY/resource-strings.txt"
+          grep -F "PULSE hangszínszabályzó" "$VERIFY/resource-strings.txt"
           echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
 
       - name: Upload patched resource verification
