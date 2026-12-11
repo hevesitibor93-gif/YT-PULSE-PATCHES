@@ -211,6 +211,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.flush: discard pending output and reset filter state. */
     @Override
     public void d() {
+        PulseNativeDiagnostics.flush(outputBuffer.hasRemaining() ? outputBuffer.remaining() : 0);
         outputBuffer = EMPTY_BUFFER;
         inputEnded = false;
         resetFilterState();
@@ -233,7 +234,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     @Override
     public void g() {
         inputEnded = true;
-        PulseNativeDiagnostics.endOfStream();
+        PulseNativeDiagnostics.endOfStream(outputBuffer.hasRemaining() ? outputBuffer.remaining() : 0);
     }
 
     /** AudioProcessor.isActive. */
@@ -247,7 +248,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     @Override
     public boolean i() {
         boolean ended = inputEnded && !outputBuffer.hasRemaining();
-        PulseNativeDiagnostics.endedCheck(ended);
+        PulseNativeDiagnostics.endedCheck(ended, inputEnded, outputBuffer.hasRemaining() ? outputBuffer.remaining() : 0);
         return ended;
     }
 
