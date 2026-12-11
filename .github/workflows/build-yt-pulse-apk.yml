@@ -5,6 +5,7 @@ on:
     branches:
       - reseam-port
       - pulse-stable-20.05.46-stereo-reverb-theme
+      - pulse-20.05.46-preserve-medi3-builtins
     paths:
       - ".github/workflows/build-yt-pulse-apk.yml"
       - "reseam/**"
