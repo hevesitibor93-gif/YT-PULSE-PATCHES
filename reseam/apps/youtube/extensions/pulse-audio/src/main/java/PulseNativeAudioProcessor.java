@@ -1,0 +1,375 @@
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import android.util.Log;
+import app.ytpulse.settings.PulseSettings;
+import app.ytpulse.extension.PulseNativeDiagnostics;
+import app.ytpulse.extension.PulseNativeProfile;
+
+/**
+ * PULSE Native PCM processor.
+ *
+ * bnr is Media3 BaseAudioProcessor in YouTube 20.05.46.
+ * Extend it so Media3 owns the pending-format, output-buffer and EOS lifecycle.
+ */
+public final class PulseNativeAudioProcessor extends ded {
+    private static final float[] FREQUENCIES = {
+        31.5f, 63f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f
+    };
+    private static final float SUB_BASS_FREQUENCY = 38f;
+    private static final float EQ_SMOOTHING = 0.22f;
+    // Media3 keeps the pending configuration separate until flush().
+    private int pendingSampleRate;
+    private int pendingChannelCount;
+    private int pendingEncoding;
+    private int sampleRate;
+    private int channelCount;
+    private int encoding;
+    private Biquad[][] eqFilters = new Biquad[0][];
+    private Biquad[] subFilters = new Biquad[0];
+    private Biquad[] harmonicFilters = new Biquad[0];
+    private final float[] currentEq = new float[10];
+    private float currentSubBass;
+    private float currentHarmonicEnhancement = 0.25f;
+    private float currentOutputGain = 1.0f;
+    private boolean wasNativeActive;
+    // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
+    private float[] processingSamples = new float[0];
+    private static volatile boolean loggedPcm;
+    private static final String TAG = "YTPULSE_NATIVE";
+
+    /** BaseAudioProcessor hook: validate and stage the incoming PCM format. */
+    @Override
+    protected ddz l(ddz format) {
+        if (format == null || format.b < 8000 || format.c < 1 || format.c > 8
+                || (format.d != 2 && format.d != 4)) {
+            pendingSampleRate = 0;
+            pendingChannelCount = 0;
+            pendingEncoding = 0;
+            PulseNativeDiagnostics.rejectedFormat(
+                format == null ? "null format" : "unsupported format");
+            return ddz.a;
+        }
+
+        pendingSampleRate = format.b;
+        pendingChannelCount = format.c;
+        pendingEncoding = format.d;
+        PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
+        Log.i(TAG, "FORMAT staged: rate=" + format.b
+            + " channels=" + format.c + " encoding=" + format.d);
+        return format;
+    }
+
+    /** AudioProcessor.queueInput. BaseAudioProcessor supplies getOutput/EOS semantics. */
+    @Override
+    public void h(ByteBuffer input) {
+        if (input == null || !input.hasRemaining() || !isConfiguredActive()) return;
+
+        final ByteBuffer original = input.duplicate();
+        final int bytesPerSample = encoding == 2 ? 2 : 4;
+        final int frameSize = bytesPerSample * channelCount;
+        final int byteCount = input.remaining();
+        final int frames = byteCount / frameSize;
+        final ByteBuffer outputBuffer = m(byteCount).order(ByteOrder.nativeOrder());
+
+        final boolean nativeActive;
+        try {
+            nativeActive = PulseSettings.engineEnabled.getValue()
+                && PulseSettings.nativeEngineEnabled.getValue()
+                && PulseNativeProfile.isNativeReady();
+        } catch (Throwable ignored) {
+            outputBuffer.put(input);
+            outputBuffer.flip();
+            return;
+        }
+
+        PulseNativeDiagnostics.pcmReceived(byteCount, frames, nativeActive);
+        if (!loggedPcm) {
+            Log.i(TAG, "PCM received: bytes=" + byteCount + " frames="
+                + frames + " nativeActive=" + nativeActive);
+            loggedPcm = true;
+        }
+
+        if (!nativeActive) {
+            wasNativeActive = false;
+            outputBuffer.put(input);
+            outputBuffer.flip();
+            return;
+        }
+
+        try {
+            PulseNativeAudioProcessor.ensureNativeProfileInitialized();
+            updateFilters();
+
+            if (!wasNativeActive) {
+                resetFilterState();
+                wasNativeActive = true;
+                Log.i(TAG, "DSP active: SUB=" + PulseSettings.subBassDb.getValue());
+            }
+
+            // Process the complete PCM block first so a transparent peak guard can
+            // preserve the waveform instead of soft-clipping individual samples.
+            final int requiredSamples = frames * channelCount;
+            if (processingSamples.length < requiredSamples) {
+                processingSamples = new float[requiredSamples];
+            }
+            float[] processedSamples = processingSamples;
+            float peak = 0.0f;
+            int sampleIndex = 0;
+            for (int frame = 0; frame < frames; frame++) {
+                for (int channel = 0; channel < channelCount; channel++) {
+                    float sample = encoding == 2
+                        ? input.getShort() / 32768.0f
+                        : input.getFloat();
+
+                    float processed = sample;
+                    for (int band = 0; band < 10; band++) {
+                        processed = eqFilters[channel][band].process(processed);
+                    }
+
+                    float boostedBass = subFilters[channel].process(processed);
+                    processed = boostedBass;
+                    float highBand = harmonicFilters[channel].process(processed);
+                    float shapedHighBand = (float) Math.tanh(highBand * 1.8f) / 1.8f;
+                    processed += (shapedHighBand - highBand) * currentHarmonicEnhancement * 0.45f;
+
+                    processedSamples[sampleIndex++] = processed;
+                    peak = Math.max(peak, Math.abs(processed));
+                }
+            }
+
+            float outputGainDb = Math.max(-12.0f, Math.min(12.0f,
+                PulseSettings.outputGainDb.getValue().floatValue()));
+            float requestedGain = (float) Math.pow(10.0, outputGainDb / 20.0);
+            float peakGuardGain = peak > 0.000001f
+                ? Math.min(requestedGain, 0.999f / peak)
+                : requestedGain;
+
+            // Apply one uniform gain to the entire PCM block. This is peak headroom,
+            // not compression: the waveform and its crest factor remain unchanged.
+            currentOutputGain = peakGuardGain;
+
+            // The reusable array may be larger than this PCM block. Write only
+            // the samples produced by the current input, never stale tail data.
+            for (int i = 0; i < requiredSamples; i++) {
+                float processed = processedSamples[i] * currentOutputGain;
+                if (encoding == 2) {
+                    int pcm = Math.round(processed * 32767.0f);
+                    pcm = Math.max(-32768, Math.min(32767, pcm));
+                    outputBuffer.putShort((short) pcm);
+                } else {
+                    outputBuffer.putFloat(Math.max(-1.0f, Math.min(1.0f, processed)));
+                }
+            }
+
+            while (input.hasRemaining()) outputBuffer.put(input.get());
+        } catch (Throwable error) {
+            PulseNativeDiagnostics.error(error.toString());
+            Log.e(TAG, "DSP processing failed; passing audio through", error);
+            outputBuffer.clear();
+            outputBuffer.put(original);
+            input.position(input.limit());
+        }
+        outputBuffer.flip();
+    }
+
+    /** BaseAudioProcessor hook called after Media3 flushes a new format into service. */
+    @Override
+    protected void n() {
+        sampleRate = pendingSampleRate;
+        channelCount = pendingChannelCount;
+        encoding = pendingEncoding;
+        eqFilters = new Biquad[channelCount > 0 ? channelCount : 0][10];
+        subFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        harmonicFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        for (int channel = 0; channel < channelCount; channel++) {
+            for (int band = 0; band < 10; band++) {
+                eqFilters[channel][band] = new Biquad();
+            }
+            subFilters[channel] = new Biquad();
+            harmonicFilters[channel] = new Biquad();
+        }
+        resetFilterState();
+        wasNativeActive = false;
+    }
+
+    /** BaseAudioProcessor hook called by Media3 reset(). */
+    @Override
+    protected void p() {
+        pendingSampleRate = 0;
+        pendingChannelCount = 0;
+        pendingEncoding = 0;
+        clearFormat();
+        for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
+        currentSubBass = 0f;
+        currentHarmonicEnhancement = 0.25f;
+        currentOutputGain = 1.0f;
+        wasNativeActive = false;
+        loggedPcm = false;
+        processingSamples = new float[0];
+    }
+
+    /** BaseAudioProcessor owns the end-of-stream state and drain semantics. */
+    @Override
+    protected void o() {
+        // No delayed samples are generated by the PULSE processor.
+    }
+
+    private boolean isConfiguredActive() {
+        return sampleRate > 0 && channelCount > 0
+            && (encoding == 2 || encoding == 4);
+    }
+
+    public static synchronized void ensureNativeProfileInitialized() {
+        PulseNativeProfile.ensureInitialized();
+    }
+
+    private void updateFilters() {
+        float[] targets = readNativeEq();
+        float harmonicLevel = Math.max(0f, Math.min(100f,
+            PulseSettings.nativeHarmonicEnhancement.getValue().floatValue())) / 100f;
+        // A perceptual curve makes the lower half of the slider meaningfully responsive.
+        float targetHarmonic = (float) Math.sqrt(harmonicLevel);
+        float targetSub = Math.max(0f, Math.min(24f,
+            PulseSettings.subBassDb.getValue().floatValue()));
+
+        for (int band = 0; band < 10; band++) {
+            currentEq[band] += (targets[band] - currentEq[band]) * EQ_SMOOTHING;
+        }
+        currentSubBass += (targetSub - currentSubBass) * EQ_SMOOTHING;
+        currentHarmonicEnhancement += (targetHarmonic - currentHarmonicEnhancement) * EQ_SMOOTHING;
+
+        for (int channel = 0; channel < channelCount; channel++) {
+            for (int band = 0; band < 10; band++) {
+                eqFilters[channel][band].setPeaking(
+                    sampleRate, FREQUENCIES[band], 1.0f, currentEq[band]
+                );
+            }
+            subFilters[channel].setLowShelf(
+                sampleRate, SUB_BASS_FREQUENCY, currentSubBass
+            );
+            harmonicFilters[channel].setHighPass(sampleRate, 3200f, 0.707f);
+        }
+    }
+
+    private static float[] readNativeEq() {
+        return new float[] {
+            PulseSettings.nativeEq31.getValue().floatValue(),
+            PulseSettings.nativeEq63.getValue().floatValue(),
+            PulseSettings.nativeEq125.getValue().floatValue(),
+            PulseSettings.nativeEq250.getValue().floatValue(),
+            PulseSettings.nativeEq500.getValue().floatValue(),
+            PulseSettings.nativeEq1k.getValue().floatValue(),
+            PulseSettings.nativeEq2k.getValue().floatValue(),
+            PulseSettings.nativeEq4k.getValue().floatValue(),
+            PulseSettings.nativeEq8k.getValue().floatValue(),
+            PulseSettings.nativeEq16k.getValue().floatValue()
+        };
+    }
+
+    private void clearFormat() {
+        sampleRate = 0;
+        channelCount = 0;
+        encoding = 0;
+        eqFilters = new Biquad[0][];
+        subFilters = new Biquad[0];
+        harmonicFilters = new Biquad[0];
+        wasNativeActive = false;
+    }
+
+    private void resetFilterState() {
+        for (Biquad[] channel : eqFilters) {
+            for (Biquad filter : channel) filter.reset();
+        }
+        for (Biquad filter : subFilters) filter.reset();
+        for (Biquad filter : harmonicFilters) filter.reset();
+    }
+
+    private static float softClipOutput(float value) {
+        float magnitude = Math.abs(value);
+        if (magnitude <= 0.97f) return value;
+        float limited = 0.97f + 0.029f
+            * (float) Math.tanh((magnitude - 0.97f) / 0.029f);
+        return Math.copySign(Math.min(0.999f, limited), value);
+    }
+
+    private static final class Biquad {
+        private double b0 = 1.0;
+        private double b1;
+        private double b2;
+        private double a1;
+        private double a2;
+        private double z1;
+        private double z2;
+
+        void setPeaking(int rate, float frequency, float q, float gainDb) {
+            if (Math.abs(gainDb) < 0.001f || frequency >= rate * 0.49f) {
+                identity();
+                return;
+            }
+            double a = Math.pow(10.0, gainDb / 40.0);
+            double w0 = 2.0 * Math.PI * frequency / rate;
+            double cos = Math.cos(w0);
+            double alpha = Math.sin(w0) / (2.0 * q);
+            double a0 = 1.0 + alpha / a;
+            b0 = (1.0 + alpha * a) / a0;
+            b1 = (-2.0 * cos) / a0;
+            b2 = (1.0 - alpha * a) / a0;
+            a1 = (-2.0 * cos) / a0;
+            a2 = (1.0 - alpha / a) / a0;
+        }
+
+        void setHighPass(int rate, float frequency, float q) {
+            if (frequency >= rate * 0.49f) { identity(); return; }
+            double w0 = 2.0 * Math.PI * frequency / rate;
+            double cos = Math.cos(w0);
+            double alpha = Math.sin(w0) / (2.0 * q);
+            double a0 = 1.0 + alpha;
+            b0 = ((1.0 + cos) * 0.5) / a0;
+            b1 = -(1.0 + cos) / a0;
+            b2 = ((1.0 + cos) * 0.5) / a0;
+            a1 = (-2.0 * cos) / a0;
+            a2 = (1.0 - alpha) / a0;
+        }
+
+        void setLowShelf(int rate, float frequency, float gainDb) {
+            if (Math.abs(gainDb) < 0.001f || frequency >= rate * 0.49f) {
+                identity();
+                return;
+            }
+            double a = Math.pow(10.0, gainDb / 40.0);
+            double w0 = 2.0 * Math.PI * frequency / rate;
+            double cos = Math.cos(w0);
+            double sin = Math.sin(w0);
+            double alpha = sin * 0.5 * Math.sqrt(2.0);
+            double beta = 2.0 * Math.sqrt(a) * alpha;
+            double a0 = (a + 1.0) + (a - 1.0) * cos + beta;
+            b0 = a * ((a + 1.0) - (a - 1.0) * cos + beta) / a0;
+            b1 = 2.0 * a * ((a - 1.0) - (a + 1.0) * cos) / a0;
+            b2 = a * ((a + 1.0) - (a - 1.0) * cos - beta) / a0;
+            a1 = -2.0 * ((a - 1.0) + (a + 1.0) * cos) / a0;
+            a2 = ((a + 1.0) + (a - 1.0) * cos - beta) / a0;
+        }
+
+        float process(float input) {
+            double output = b0 * input + z1;
+            z1 = b1 * input - a1 * output + z2;
+            z2 = b2 * input - a2 * output;
+            if (!Double.isFinite(output)) {
+                reset();
+                return input;
+            }
+            return (float) output;
+        }
+
+        void reset() {
+            z1 = 0.0;
+            z2 = 0.0;
+        }
+
+        private void identity() {
+            b0 = 1.0;
+            b1 = b2 = a1 = a2 = 0.0;
+            reset();
+        }
+    }
+}
