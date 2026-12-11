@@ -4,6 +4,12 @@
     <string name="smart_recommendations">Okos ajánlások</string>
     <string name="smart_recommendations_enabled">A kezdőlapon ismétlődő videók ritkítása (48 óra)</string>
     <string name="engine_enabled">PULSE motor bekapcsolása</string>
+    <string name="native_engine_enabled">Natív PULSE DSP motor használata</string>
+    <string name="native_profile_initialized">Natív hangprofil inicializálva</string>
+    <string name="native_treble_tune_applied">Magashang-korrekció alkalmazva</string>
+    <string name="native_harmonic_enhancement">Harmonikus hangkiemelés</string>
+    <string name="sub_bass_db">Szubmélyhang-erősítés (dB)</string>
+    <string name="android_sub_bass_level">Android szubmélyhang-szint</string>
     <string name="output_gain_db">Kimeneti jelerősítés</string>
     <string name="bass_gain_db">Mélyhang-erősítés</string>
     <string name="equalizer">PULSE hangszínszabályzó</string>
@@ -18,4 +24,14 @@
     <string name="eq4k">4 kHz</string>
     <string name="eq8k">8 kHz</string>
     <string name="eq16k">16 kHz</string>
+    <string name="native_eq_31">31,5 Hz natív EQ</string>
+    <string name="native_eq_63">63 Hz natív EQ</string>
+    <string name="native_eq_125">125 Hz natív EQ</string>
+    <string name="native_eq_250">250 Hz natív EQ</string>
+    <string name="native_eq_500">500 Hz natív EQ</string>
+    <string name="native_eq_1k">1 kHz natív EQ</string>
+    <string name="native_eq_2k">2 kHz natív EQ</string>
+    <string name="native_eq_4k">4 kHz natív EQ</string>
+    <string name="native_eq_8k">8 kHz natív EQ</string>
+    <string name="native_eq_16k">16 kHz natív EQ</string>
 </resources>
