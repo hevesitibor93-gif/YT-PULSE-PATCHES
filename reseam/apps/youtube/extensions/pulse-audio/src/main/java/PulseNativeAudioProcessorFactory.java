@@ -1,4 +1,5 @@
 import android.util.Log;
+import app.ytpulse.settings.PulseSettings;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -13,6 +14,16 @@ public final class PulseNativeAudioProcessorFactory {
 
     public static void configure(Object builder) {
         if (builder == null) {
+            return;
+        }
+        // When PULSE is disabled, keep Media3's processor chain completely untouched.
+        try {
+            if (!PulseSettings.engineEnabled.getValue() || !PulseSettings.nativeEngineEnabled.getValue()) {
+                Log.i(TAG, "Native processor skipped: PULSE engine disabled");
+                return;
+            }
+        } catch (Throwable settingsError) {
+            Log.w(TAG, "Could not read PULSE engine state; leaving native processor out", settingsError);
             return;
         }
         try {
