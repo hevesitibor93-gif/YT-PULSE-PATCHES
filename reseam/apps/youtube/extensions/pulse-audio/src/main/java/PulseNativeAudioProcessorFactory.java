@@ -12,9 +12,7 @@ public final class PulseNativeAudioProcessorFactory {
     private PulseNativeAudioProcessorFactory() {}
 
     public static void configure(Object builder) {
-        app.ytpulse.extension.PulseNativeDiagnostics.factoryEntered(0, 0);
         if (builder == null) {
-            app.ytpulse.extension.PulseNativeDiagnostics.error("AudioSink builder was null");
             return;
         }
         try {
@@ -102,15 +100,12 @@ public final class PulseNativeAudioProcessorFactory {
             Object replacement = chainConstructor.newInstance(expanded);
             chainField.set(builder, replacement);
 
-            app.ytpulse.extension.PulseNativeDiagnostics.processorInjected(customCount + 1);
             Log.i(TAG, "Processor injected: suppliedCount=" + (customCount + 1)
                 + " preservedBuiltIns=2 total=" + (customCount + 3));
             processorClass.getMethod("ensureNativeProfileInitialized").invoke(null);
         } catch (Throwable error) {
             Throwable cause = error;
             while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
-            app.ytpulse.extension.PulseNativeDiagnostics.error(
-                "factory: " + error.toString() + (cause != error ? " | root: " + cause.toString() : ""));
             Log.e(TAG, "Processor injection failed", error);
             // Optional injection must never break YouTube playback.
         }
