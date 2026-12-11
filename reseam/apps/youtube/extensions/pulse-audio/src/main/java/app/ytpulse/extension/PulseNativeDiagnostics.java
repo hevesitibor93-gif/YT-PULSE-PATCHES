@@ -57,6 +57,9 @@ public final class PulseNativeDiagnostics {
             + "Active DSP buffers: " + activeBuffers + "\n"
             + "Output buffers/bytes: " + outputBuffers + "/" + outputBytes + "\n"
             + "EOS calls: " + eosCalls + " | ended checks/true: " + endedChecks + "/" + endedTrue + "\n"
+            + "After EOS: checks/true=" + endedChecksAfterEos + "/" + endedTrueAfterEos + " | PCM=" + pcmAfterEos + " | flush=" + flushCalls + " | configure=" + configureCalls + "\n"
+            + "Output pending at EOS: " + outputBytesAtEos + " bytes\n"
+            + "Last lifecycle: " + lastLifecycle + "\n"
             + "Last PCM: " + lastPcm + "\n"
             + "Last error: " + lastError;
     }
