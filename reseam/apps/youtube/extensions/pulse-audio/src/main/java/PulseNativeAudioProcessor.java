@@ -2,7 +2,6 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import android.util.Log;
 import app.ytpulse.settings.PulseSettings;
-import app.ytpulse.extension.PulseNativeDiagnostics;
 import app.ytpulse.extension.PulseNativeProfile;
 
 /**
@@ -51,8 +50,6 @@ public final class PulseNativeAudioProcessor implements bnq {
         if (format == null || format.b < 8000 || format.c < 1 || format.c > 8
                 || (format.d != 2 && format.d != 4)) {
             clearFormat();
-            PulseNativeDiagnostics.rejectedFormat(
-                format == null ? "null format" : "unsupported format");
             return bno.a;
         }
 
@@ -62,7 +59,6 @@ public final class PulseNativeAudioProcessor implements bnq {
         activateFormat();
         inputEnded = false;
         outputBuffer = EMPTY_BUFFER;
-        PulseNativeDiagnostics.acceptedFormat(format.b, format.c, format.d);
         Log.i(TAG, "FORMAT accepted: rate=" + format.b
             + " channels=" + format.c + " encoding=" + format.d);
         return format;
@@ -90,8 +86,6 @@ public final class PulseNativeAudioProcessor implements bnq {
             outputBuffer.flip();
             return;
         }
-
-        PulseNativeDiagnostics.pcmReceived(byteCount, frames, nativeActive);
         if (!loggedPcm) {
             Log.i(TAG, "PCM received: bytes=" + byteCount + " frames="
                 + frames + " nativeActive=" + nativeActive);
@@ -173,7 +167,6 @@ public final class PulseNativeAudioProcessor implements bnq {
 
             while (input.hasRemaining()) outputBuffer.put(input.get());
         } catch (Throwable error) {
-            PulseNativeDiagnostics.error(error.toString());
             Log.e(TAG, "DSP processing failed; passing audio through", error);
             outputBuffer.clear();
             outputBuffer.put(original);
@@ -204,14 +197,12 @@ public final class PulseNativeAudioProcessor implements bnq {
     public ByteBuffer c() {
         ByteBuffer result = outputBuffer;
         outputBuffer = EMPTY_BUFFER;
-        PulseNativeDiagnostics.outputBufferTaken(result.remaining());
         return result;
     }
 
     /** AudioProcessor.flush: discard pending output and reset filter state. */
     @Override
     public void d() {
-        PulseNativeDiagnostics.flush(outputBuffer.hasRemaining() ? outputBuffer.remaining() : 0);
         outputBuffer = EMPTY_BUFFER;
         inputEnded = false;
         resetFilterState();
@@ -234,7 +225,6 @@ public final class PulseNativeAudioProcessor implements bnq {
     @Override
     public void g() {
         inputEnded = true;
-        PulseNativeDiagnostics.endOfStream(outputBuffer.hasRemaining() ? outputBuffer.remaining() : 0);
     }
 
     /** AudioProcessor.isActive. */
@@ -248,7 +238,6 @@ public final class PulseNativeAudioProcessor implements bnq {
     @Override
     public boolean i() {
         boolean ended = inputEnded && !outputBuffer.hasRemaining();
-        PulseNativeDiagnostics.endedCheck(ended, inputEnded, outputBuffer.hasRemaining() ? outputBuffer.remaining() : 0);
         return ended;
     }
 
