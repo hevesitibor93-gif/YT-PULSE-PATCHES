@@ -258,95 +258,13 @@ jobs:
           : > "$VERIFY/dex-strings.txt"
           while IFS= read -r dex; do
             unzip -p "$APK" "$dex" | strings >> "$VERIFY/dex-strings.txt"
-          done < <(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?[.]dex$')
-          test -s "$VERIFY/dex-strings.txt"
+          done < <(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?\.dex$')
           grep -F "PulseFlyoutMenu" "$VERIFY/dex-strings.txt"
           grep -F "attachToCurrentFlyout" "$VERIFY/dex-strings.txt"
           grep -F "addFlyoutButton" "$VERIFY/dex-strings.txt"
           grep -F "setBottomSheetFlyout" "$VERIFY/dex-strings.txt"
           grep -F "setPopupWindowFlyout" "$VERIFY/dex-strings.txt"
           grep -F "PULSE hangszínszabályzó" "$VERIFY/dex-strings.txt"
-          printf '%s\n' "RVX Dialog/PopupWindow lifecycle hooks and native flyout-item API verified in the patched DEX." | tee "$VERIFY/flyout-integration.txt"
-          unzip -p "$APK" resources.arsc | strings > "$VERIFY/resource-strings.txt"
-          grep -F "PULSE Control Center" "$VERIFY/resource-strings.txt"
-          echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
-
-      - name: Upload patched resource verification
-        uses: actions/upload-artifact@v4
-        with:
-          name: YT-PULSE-PATCHED-RESOURCE-VERIFICATION
-          path: output/patched-resource-verification/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Sign APK with persistent YT PULSE release key
-        env:
-          AURIX_KEYSTORE_BASE64: ${{ secrets.AURIX_KEYSTORE_BASE64 }}
-          AURIX_KEYSTORE_PASSWORD: ${{ secrets.AURIX_KEYSTORE_PASSWORD }}
-          AURIX_KEY_ALIAS: ${{ secrets.AURIX_KEY_ALIAS }}
-          AURIX_KEY_PASSWORD: ${{ secrets.AURIX_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          test -n "$AURIX_KEYSTORE_BASE64"
-          test -n "$AURIX_KEYSTORE_PASSWORD"
-          test -n "$AURIX_KEY_ALIAS"
-          test -n "$AURIX_KEY_PASSWORD"
-          KEYSTORE="$RUNNER_TEMP/yt-pulse-release.jks"
-          printf '%s' "$AURIX_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-          chmod 600 "$KEYSTORE"
-          test -s "$KEYSTORE"
-          keytool -list -keystore "$KEYSTORE" -storepass "$AURIX_KEYSTORE_PASSWORD" -alias "$AURIX_KEY_ALIAS" >/dev/null
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks "$KEYSTORE" \
-            --ks-pass env:AURIX_KEYSTORE_PASSWORD \
-            --ks-key-alias "$AURIX_KEY_ALIAS" \
-            --key-pass env:AURIX_KEY_PASSWORD \
-            --out "$RUNNER_TEMP/YT-PULSE-21.45.90-signed.apk" \
-            output/YT-PULSE-21.45.90.apk
-          mv "$RUNNER_TEMP/YT-PULSE-21.45.90-signed.apk" output/YT-PULSE-21.45.90.apk
-          rm -f "$KEYSTORE"
-
-      - name: Verify patched output and persistent APK signature
-        run: |
-          set -euo pipefail
-          test -s output/YT-PULSE-21.45.90.apk
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
-          test -x "$BUILD_TOOLS/apksigner"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs --min-sdk-version 24 output/YT-PULSE-21.45.90.apk | tee output/signature-verification.txt
-          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" output/signature-verification.txt
-          sha256sum output/YT-PULSE-21.45.90.apk
-
-      - name: Verify launcher icon resource is actually assigned in AndroidManifest
-        run: |
-          set -euo pipefail
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
-          "$BUILD_TOOLS/aapt" dump xmltree output/YT-PULSE-21.45.90.apk AndroidManifest.xml > output/manifest-tree.txt
-          "$BUILD_TOOLS/aapt" dump resources output/YT-PULSE-21.45.90.apk > output/resource-dump.txt
-          grep -F "android:icon" output/manifest-tree.txt
-          ICON_ID=$(grep -m1 "android:icon" output/manifest-tree.txt | grep -oE "@0x[0-9a-fA-F]+" | head -n1 | tr -d "@")
-          test -n "$ICON_ID"
-          grep -F "$ICON_ID" output/resource-dump.txt
-          grep -F "drawable/yt_pulse_launcher" output/resource-dump.txt
-          grep -F "YT PULSE" output/manifest-tree.txt
-          echo "Verified launcher icon resource ID: $ICON_ID"
-          echo "Verified: application manifest points to the generated neon YT PULSE drawable."
-
-      - name: Upload YT PULSE test build
-        uses: actions/upload-artifact@v4
-        with:
-          name: YT-PULSE-21.45.90-RVX-TEST
-          path: output/YT-PULSE-21.45.90.apk
-          if-no-files-found: error
-          retention-days: 7
-)
-          grep -F "PulseFlyoutMenu" "$VERIFY/dex-strings.txt"
-          grep -F "attachToCurrentFlyout" "$VERIFY/dex-strings.txt"
-          grep -F "addFlyoutButton" "$VERIFY/dex-strings.txt"
-          grep -F "setBottomSheetFlyout" "$VERIFY/dex-strings.txt"
-          grep -F "setPopupWindowFlyout" "$VERIFY/dex-strings.txt"
-          grep -F "PULSE hangszínszabályzó" "$VERIFY/dex-strings.txt"
-          printf '%s\\n' "RVX Dialog/PopupWindow lifecycle hooks and native flyout-item API verified in the patched DEX." | tee "$VERIFY/flyout-integration.txt"
           unzip -p "$APK" resources.arsc | strings > "$VERIFY/resource-strings.txt"
           grep -F "PULSE Control Center" "$VERIFY/resource-strings.txt"
           echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
