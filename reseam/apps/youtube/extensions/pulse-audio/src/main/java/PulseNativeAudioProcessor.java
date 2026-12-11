@@ -8,7 +8,7 @@ import app.ytpulse.extension.PulseNativeProfile;
 /**
  * PULSE Native PCM processor.
  *
- * bnr is Media3 BaseAudioProcessor in YouTube 20.05.46.
+ * ded is Media3 BaseAudioProcessor in YouTube 21.45.90.
  * Extend it so Media3 owns the pending-format, output-buffer and EOS lifecycle.
  */
 public final class PulseNativeAudioProcessor extends ded {
