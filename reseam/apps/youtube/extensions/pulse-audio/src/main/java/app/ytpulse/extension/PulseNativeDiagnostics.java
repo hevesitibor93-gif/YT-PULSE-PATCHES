@@ -3,6 +3,7 @@ package app.ytpulse.extension;
 public final class PulseNativeDiagnostics {
     private static volatile int factoryCalls, injections, accepted, rejected;
     private static volatile long pcmBuffers, pcmFrames, activeBuffers;
+    private static volatile long outputBuffers, outputBytes, eosCalls, endedChecks, endedTrue;
     private static volatile String lastFormat = "not reached";
     private static volatile String lastPcm = "not reached";
     private static volatile String lastError = "none";
@@ -25,6 +26,15 @@ public final class PulseNativeDiagnostics {
         lastPcm = bytes + " bytes / " + frames + " frames";
         if (active) activeBuffers++;
     }
+    public static void outputBufferTaken(int bytes) {
+        outputBuffers++;
+        outputBytes += Math.max(0, bytes);
+    }
+    public static void endOfStream() { eosCalls++; }
+    public static void endedCheck(boolean ended) {
+        endedChecks++;
+        if (ended) endedTrue++;
+    }
     public static void error(String message) {
         lastError = message == null ? "unknown" : message;
     }
@@ -35,6 +45,8 @@ public final class PulseNativeDiagnostics {
             + "Last format: " + lastFormat + "\n"
             + "PCM buffers: " + pcmBuffers + " | frames: " + pcmFrames + "\n"
             + "Active DSP buffers: " + activeBuffers + "\n"
+            + "Output buffers/bytes: " + outputBuffers + "/" + outputBytes + "\n"
+            + "EOS calls: " + eosCalls + " | ended checks/true: " + endedChecks + "/" + endedTrue + "\n"
             + "Last PCM: " + lastPcm + "\n"
             + "Last error: " + lastError;
     }
