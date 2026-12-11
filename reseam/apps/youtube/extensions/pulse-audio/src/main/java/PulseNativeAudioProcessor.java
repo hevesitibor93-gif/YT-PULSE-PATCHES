@@ -30,7 +30,8 @@ public final class PulseNativeAudioProcessor implements bnq {
     private float currentSubBass;
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
-    private boolean inputEnded;
+    // Preserve EOS across a sink flush; clear only when a new format or PCM stream begins.
+    private boolean eosPending;
     private static final ByteBuffer EMPTY_BUFFER = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder());
     private ByteBuffer outputBuffer = EMPTY_BUFFER;
     // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
@@ -57,7 +58,7 @@ public final class PulseNativeAudioProcessor implements bnq {
         pendingChannelCount = format.c;
         pendingEncoding = format.d;
         activateFormat();
-        inputEnded = false;
+        eosPending = false;
         outputBuffer = EMPTY_BUFFER;
         Log.i(TAG, "FORMAT accepted: rate=" + format.b
             + " channels=" + format.c + " encoding=" + format.d);
@@ -69,6 +70,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     public void f(ByteBuffer input) {
         if (input == null || !input.hasRemaining() || !h()) return;
 
+        eosPending = false;
         final ByteBuffer original = input.duplicate();
         final int bytesPerSample = encoding == 2 ? 2 : 4;
         final int frameSize = bytesPerSample * channelCount;
@@ -204,7 +206,8 @@ public final class PulseNativeAudioProcessor implements bnq {
     @Override
     public void d() {
         outputBuffer = EMPTY_BUFFER;
-        inputEnded = false;
+        // Do not clear eosPending here: YouTube may flush the sink after EOS
+        // before asking isEnded(). A new configure/input clears the latch.
         resetFilterState();
     }
 
@@ -217,6 +220,7 @@ public final class PulseNativeAudioProcessor implements bnq {
         currentSubBass = 0f;
         currentOutputGain = 1.0f;
         wasNativeActive = false;
+        eosPending = false;
         loggedPcm = false;
         processingSamples = new float[0];
     }
@@ -224,7 +228,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.queueEndOfStream. PULSE adds no delayed tail samples. */
     @Override
     public void g() {
-        inputEnded = true;
+        eosPending = true;
     }
 
     /** AudioProcessor.isActive. */
@@ -237,8 +241,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.isEnded: wait until the final queued PCM buffer is consumed. */
     @Override
     public boolean i() {
-        boolean ended = inputEnded && !outputBuffer.hasRemaining();
-        return ended;
+        return eosPending && !outputBuffer.hasRemaining();
     }
 
 
