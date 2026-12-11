@@ -251,10 +251,10 @@ jobs:
 
       - name: Sign APK with persistent YT PULSE release key
         env:
-          AURIX_KEYSTORE_BASE64: $secrets.AURIX_KEYSTORE_BASE64 }}
-          AURIX_KEYSTORE_PASSWORD: $secrets.AURIX_KEYSTORE_PASSWORD }}
-          AURIX_KEY_ALIAS: $secrets.AURIX_KEY_ALIAS }}
-          AURIX_KEY_PASSWORD: $secrets.AURIX_KEY_PASSWORD }}
+          AURIX_KEYSTORE_BASE64: ${{ secrets.AURIX_KEYSTORE_BASE64 }}
+          AURIX_KEYSTORE_PASSWORD: ${{ secrets.AURIX_KEYSTORE_PASSWORD }}
+          AURIX_KEY_ALIAS: ${{ secrets.AURIX_KEY_ALIAS }}
+          AURIX_KEY_PASSWORD: ${{ secrets.AURIX_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$AURIX_KEYSTORE_BASE64"
