@@ -49,7 +49,7 @@ public final class PulseSmartRecommendations {
     private static volatile boolean filterInstalled;
 
     /**
-     * Registers the filter in the 20.05-20.21 legacy Litho bridge.
+     * Registers the filter in Anddea's active modern Litho path tree (20.22+).
      * The filter is added directly to its live path trie; no existing filter array is modified.
      */
     @Export
@@ -58,7 +58,7 @@ public final class PulseSmartRecommendations {
         if (filterInstalled) return;
         try {
             Class<?> lithoPatch = Class.forName(
-                    "app.morphe.extension.shared.patches.components.LegacyLithoFilterPatch");
+                    "app.morphe.extension.shared.patches.components.LithoFilterPatch");
             Class<?> filterBase = Class.forName(
                     "app.morphe.extension.shared.patches.components.Filter");
             Class<?> trieClass = Class.forName(
@@ -82,7 +82,7 @@ public final class PulseSmartRecommendations {
             register.invoke(null, pathTree, filter, callbacks, pathType);
 
             filterInstalled = true;
-            android.util.Log.i("YTPULSE", "Smart Recommendations Litho filter installed");
+            android.util.Log.i("YTPULSE", "Smart Recommendations modern Litho filter installed");
         } catch (Throwable error) {
             android.util.Log.w("YTPULSE",
                     "Smart Recommendations filter unavailable; feed left unchanged", error);
