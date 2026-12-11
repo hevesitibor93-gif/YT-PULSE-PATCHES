@@ -192,6 +192,19 @@ private val audioSinkBuilderMethod = klass("Ldul;").method("a") {
     returns("Ldur;")
 }
 
+/**
+ * The builder creates its default dun chain lazily inside a(). Hook immediately
+ * before dur(Ldul;) copies builder.f, not at method entry where f is still null.
+ */
+private val audioSinkBuilderReadyPoint = audioSinkBuilderMethod.point {
+    invokeDirect {
+        owner("Ldur;")
+        name("<init>")
+        params("Ldul;")
+        returns("V")
+    }
+}.captureArgumentAs("audioSinkBuilder", 1)
+
 /** RVX records the live player flyout through these two extension entry points. */
 private val pulseDialogFlyoutFingerprint = method("YT PULSE RVX dialog flyout") {
     inClass(klass("app.morphe.extension.youtube.patches.utils.FlyoutUtils"))
@@ -249,16 +262,16 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             )
         }
 
-        audioSinkBuilderMethod.before {
+        audioSinkBuilderReadyPoint.before {
             callStatic(
                 "PulseNativeAudioProcessorFactory",
                 "configure",
                 "(Ljava/lang/Object;)V",
-                thisObject,
+                capture("audioSinkBuilder"),
             )
         }
 
-        log.info("PULSE native PCM processor hooked to YouTube 21.45.90 dul.a() AudioSink builder.")
+        log.info("PULSE native PCM processor injected after dul.f initialization, before dur(Ldul;) captures the chain.")
         audioTrackSessionIdPoint.captureAs("audioSessionId").after {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
