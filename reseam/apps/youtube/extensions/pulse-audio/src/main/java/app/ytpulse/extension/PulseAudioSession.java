@@ -58,11 +58,13 @@ public final class PulseAudioSession {
                 listenerRegistered = true;
             }
             if (id == sessionId) {
+                PulseNativeDiagnostics.audioSessionChanged(id);
                 applySettings();
                 return;
             }
             releaseEffects();
             sessionId = id;
+            PulseNativeDiagnostics.audioSessionChanged(id);
             if (sessionId > 0 && !PulseSettings.nativeEngineEnabled.getValue()) createEffects();
             applySettings();
         } catch (Throwable ignored) {
@@ -325,6 +327,8 @@ public final class PulseAudioSession {
         try { if (bassBoost != null) bassBoost.setEnabled(enabled); } catch (Throwable ignored) {}
         try { if (loudnessEnhancer != null) loudnessEnhancer.setEnabled(enabled); } catch (Throwable ignored) {}
         effectsEnabled = enabled;
+        PulseNativeDiagnostics.androidEffectsState(enabled
+            && (equalizer != null || bassBoost != null || loudnessEnhancer != null));
     }
 
     private static void releaseEffects() {
@@ -340,5 +344,6 @@ public final class PulseAudioSession {
         appliedBandLevels = new short[0];
         appliedBassStrength = 0;
         appliedOutputGain = 0;
+        PulseNativeDiagnostics.androidEffectsState(false);
     }
 }
