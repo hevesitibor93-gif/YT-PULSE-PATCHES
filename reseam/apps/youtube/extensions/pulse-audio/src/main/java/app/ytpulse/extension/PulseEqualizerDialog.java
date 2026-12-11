@@ -12,6 +12,9 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
 
 import app.ytpulse.settings.PulseSettings;
 
@@ -27,10 +30,129 @@ public final class PulseEqualizerDialog {
         int padding = dp(activity, 8);
         content.setPadding(padding, padding, padding, padding);
 
+        PulseNativeProfile.ensureInitialized();
+
+        LinearLayout engineRow = new LinearLayout(activity);
+        engineRow.setOrientation(LinearLayout.HORIZONTAL);
+        engineRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView engineStatus = new TextView(activity);
+        engineStatus.setTextSize(12f);
+        engineStatus.setTextColor(Color.WHITE);
+        engineStatus.setText(PulseSettings.nativeEngineEnabled.getValue()
+            ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
+        Switch nativeSwitch = new Switch(activity);
+        nativeSwitch.setText("Native DSP");
+        nativeSwitch.setChecked(PulseSettings.nativeEngineEnabled.getValue());
+        engineRow.addView(engineStatus, new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+        ));
+        engineRow.addView(nativeSwitch);
+        content.addView(engineRow);
+
         EqualizerView equalizer = new EqualizerView(activity);
         content.addView(equalizer, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 190)
         ));
+
+        LinearLayout subBassRow = new LinearLayout(activity);
+        subBassRow.setOrientation(LinearLayout.HORIZONTAL);
+        subBassRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView subBassLabel = new TextView(activity);
+        subBassLabel.setTextColor(Color.WHITE);
+        subBassLabel.setTextSize(12f);
+        SeekBar subBassSlider = new SeekBar(activity);
+        subBassSlider.setMax(48);
+        subBassSlider.setProgress(Math.round(
+            (PulseSettings.nativeEngineEnabled.getValue()
+                ? PulseSettings.subBassDb.getValue().floatValue()
+                : PulseSettings.androidSubBassLevel.getValue().floatValue()) * 2f
+        ));
+        TextView subBassValue = new TextView(activity);
+        subBassValue.setTextColor(0xFF27C6D9);
+        subBassValue.setTextSize(12f);
+        subBassValue.setMinWidth(dp(activity, 48));
+        subBassValue.setGravity(Gravity.END);
+        subBassRow.addView(subBassLabel, new LinearLayout.LayoutParams(
+            dp(activity, 78), LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+        subBassRow.addView(subBassSlider, new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+        ));
+        subBassRow.addView(subBassValue);
+        content.addView(subBassRow);
+
+        LinearLayout harmonicRow = new LinearLayout(activity);
+        harmonicRow.setOrientation(LinearLayout.HORIZONTAL);
+        harmonicRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView harmonicLabel = new TextView(activity);
+        harmonicLabel.setText("HARMONIC");
+        harmonicLabel.setTextColor(Color.WHITE);
+        harmonicLabel.setTextSize(12f);
+        SeekBar harmonicSlider = new SeekBar(activity);
+        harmonicSlider.setMax(100);
+        harmonicSlider.setProgress(Math.round(
+            PulseSettings.nativeHarmonicEnhancement.getValue().floatValue()
+        ));
+        TextView harmonicValue = new TextView(activity);
+        harmonicValue.setTextColor(0xFF27C6D9);
+        harmonicValue.setTextSize(12f);
+        harmonicValue.setMinWidth(dp(activity, 42));
+        harmonicValue.setGravity(Gravity.END);
+        harmonicRow.addView(harmonicLabel, new LinearLayout.LayoutParams(
+            dp(activity, 78), LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+        harmonicRow.addView(harmonicSlider, new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+        ));
+        harmonicRow.addView(harmonicValue);
+        content.addView(harmonicRow);
+        harmonicSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                PulseSettings.nativeHarmonicEnhancement.setValue((double) progress);
+                harmonicValue.setText(progress + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+
+        Runnable updateEngineUi = () -> {
+            boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
+            engineStatus.setText(nativeMode ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
+            subBassRow.setVisibility(View.VISIBLE);
+            harmonicRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
+            harmonicValue.setText(Math.round(PulseSettings.nativeHarmonicEnhancement.getValue().floatValue()) + "%");
+            subBassLabel.setText("SUB BASS");
+            float subValue = nativeMode
+                ? PulseSettings.subBassDb.getValue().floatValue()
+                : PulseSettings.androidSubBassLevel.getValue().floatValue();
+            subBassValue.setText(nativeMode
+                ? String.format(java.util.Locale.US, "%.1f dB", subValue)
+                : String.format(java.util.Locale.US, "%.1f / 24", subValue));
+            subBassSlider.setProgress(Math.round(subValue * 2f));
+            equalizer.invalidate();
+        };
+        nativeSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) PulseNativeProfile.ensureInitialized();
+            PulseSettings.nativeEngineEnabled.setValue(checked);
+            updateEngineUi.run();
+        });
+        subBassSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                float value = progress / 2f;
+                if (PulseSettings.nativeEngineEnabled.getValue()) {
+                    PulseSettings.subBassDb.setValue((double) value);
+                    subBassValue.setText(String.format(java.util.Locale.US, "%.1f dB", value));
+                } else {
+                    PulseSettings.androidSubBassLevel.setValue((double) value);
+                    subBassValue.setText(String.format(java.util.Locale.US, "%.1f / 24", value));
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        updateEngineUi.run();
 
         Button reset = new Button(activity);
         reset.setText("EQ alaphelyzetbe");
@@ -38,9 +160,17 @@ public final class PulseEqualizerDialog {
             for (int i = 0; i < 10; i++) setBand(i, 0.0);
             equalizer.invalidate();
         });
+
+        Button pulseSettings = new Button(activity);
+        pulseSettings.setText("PULSE beállítások");
+        pulseSettings.setOnClickListener(view -> {
+            dialogSettings(activity);
+        });
+
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        actions.addView(pulseSettings);
         actions.addView(reset);
         content.addView(actions);
 
@@ -60,37 +190,62 @@ public final class PulseEqualizerDialog {
         }
     }
 
+    private static void dialogSettings(Activity activity) {
+        try {
+            app.reseam.runtime.Reseam.openSettings("yt-pulse");
+        } catch (Throwable ignored) {
+            // Keep the EQ dialog usable if the settings runtime is unavailable.
+        }
+    }
+
     private static int dp(Activity activity, float value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
     private static double getBand(int index) {
         switch (index) {
-            case 0: return PulseSettings.eq31.getValue().doubleValue();
-            case 1: return PulseSettings.eq63.getValue().doubleValue();
-            case 2: return PulseSettings.eq125.getValue().doubleValue();
-            case 3: return PulseSettings.eq250.getValue().doubleValue();
-            case 4: return PulseSettings.eq500.getValue().doubleValue();
-            case 5: return PulseSettings.eq1k.getValue().doubleValue();
-            case 6: return PulseSettings.eq2k.getValue().doubleValue();
-            case 7: return PulseSettings.eq4k.getValue().doubleValue();
-            case 8: return PulseSettings.eq8k.getValue().doubleValue();
-            default: return PulseSettings.eq16k.getValue().doubleValue();
+            case 0: return currentEq(0);
+            case 1: return currentEq(1);
+            case 2: return currentEq(2);
+            case 3: return currentEq(3);
+            case 4: return currentEq(4);
+            case 5: return currentEq(5);
+            case 6: return currentEq(6);
+            case 7: return currentEq(7);
+            case 8: return currentEq(8);
+            default: return currentEq(9);
+        }
+    }
+
+    private static double currentEq(int index) {
+        boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
+        switch (index) {
+            case 0: return (nativeMode ? PulseSettings.nativeEq31 : PulseSettings.eq31).getValue().doubleValue();
+            case 1: return (nativeMode ? PulseSettings.nativeEq63 : PulseSettings.eq63).getValue().doubleValue();
+            case 2: return (nativeMode ? PulseSettings.nativeEq125 : PulseSettings.eq125).getValue().doubleValue();
+            case 3: return (nativeMode ? PulseSettings.nativeEq250 : PulseSettings.eq250).getValue().doubleValue();
+            case 4: return (nativeMode ? PulseSettings.nativeEq500 : PulseSettings.eq500).getValue().doubleValue();
+            case 5: return (nativeMode ? PulseSettings.nativeEq1k : PulseSettings.eq1k).getValue().doubleValue();
+            case 6: return (nativeMode ? PulseSettings.nativeEq2k : PulseSettings.eq2k).getValue().doubleValue();
+            case 7: return (nativeMode ? PulseSettings.nativeEq4k : PulseSettings.eq4k).getValue().doubleValue();
+            case 8: return (nativeMode ? PulseSettings.nativeEq8k : PulseSettings.eq8k).getValue().doubleValue();
+            default: return (nativeMode ? PulseSettings.nativeEq16k : PulseSettings.eq16k).getValue().doubleValue();
         }
     }
 
     private static void setBand(int index, double value) {
+        boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
         switch (index) {
-            case 0: PulseSettings.eq31.setValue(value); break;
-            case 1: PulseSettings.eq63.setValue(value); break;
-            case 2: PulseSettings.eq125.setValue(value); break;
-            case 3: PulseSettings.eq250.setValue(value); break;
-            case 4: PulseSettings.eq500.setValue(value); break;
-            case 5: PulseSettings.eq1k.setValue(value); break;
-            case 6: PulseSettings.eq2k.setValue(value); break;
-            case 7: PulseSettings.eq4k.setValue(value); break;
-            case 8: PulseSettings.eq8k.setValue(value); break;
-            default: PulseSettings.eq16k.setValue(value); break;
+            case 0: (nativeMode ? PulseSettings.nativeEq31 : PulseSettings.eq31).setValue(value); break;
+            case 1: (nativeMode ? PulseSettings.nativeEq63 : PulseSettings.eq63).setValue(value); break;
+            case 2: (nativeMode ? PulseSettings.nativeEq125 : PulseSettings.eq125).setValue(value); break;
+            case 3: (nativeMode ? PulseSettings.nativeEq250 : PulseSettings.eq250).setValue(value); break;
+            case 4: (nativeMode ? PulseSettings.nativeEq500 : PulseSettings.eq500).setValue(value); break;
+            case 5: (nativeMode ? PulseSettings.nativeEq1k : PulseSettings.eq1k).setValue(value); break;
+            case 6: (nativeMode ? PulseSettings.nativeEq2k : PulseSettings.eq2k).setValue(value); break;
+            case 7: (nativeMode ? PulseSettings.nativeEq4k : PulseSettings.eq4k).setValue(value); break;
+            case 8: (nativeMode ? PulseSettings.nativeEq8k : PulseSettings.eq8k).setValue(value); break;
+            default: (nativeMode ? PulseSettings.nativeEq16k : PulseSettings.eq16k).setValue(value); break;
         }
     }
 
