@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Normal release build: diagnostics UI removed; Native DSP treble tune enabled. -->
-    <string name="pulse_engine">PULSE Engine</string>
-    <string name="engine_enabled">Enable PULSE Engine</string>
-    <string name="native_engine_enabled">Use PULSE Native DSP</string>
-    <string name="native_profile_initialized">Native profile initialized</string>
-    <string name="native_treble_tune_applied">Native treble refinement applied</string>
-    <string name="native_stereo_width">Native Stereo Width</string>
-    <string name="native_reverb_enabled">Enable Native Reverb</string>
-    <string name="native_reverb_mix">Native Reverb Wet Mix</string>
-    <string name="native_reverb_room">Native Reverb Room Size</string>
-    <string name="sub_bass_db">Native SUB BASS (0–24 dB)</string>
-    <string name="android_sub_bass_level">Android SUB BASS intensity (0–24)</string>
-    <string name="output_gain_db">Output gain</string>
-    <string name="bass_gain_db">Bass enhancement</string>
-    <string name="equalizer">PULSE Equalizer</string>
-    <string name="equalizer_control">Open single-row 10-band EQ</string>
+    <string name="pulse_engine">PULSE hangmotor</string>
+    <string name="engine_enabled">PULSE hangmotor bekapcsolása</string>
+    <string name="native_engine_enabled">Natív PULSE DSP használata</string>
+    <string name="native_profile_initialized">Natív hangprofil inicializálva</string>
+    <string name="native_treble_tune_applied">Natív magas hang finomhangolás alkalmazva</string>
+    <string name="native_stereo_width">Natív térszélesség</string>
+    <string name="native_reverb_enabled">Natív visszhang bekapcsolása</string>
+    <string name="native_reverb_mix">Visszhang keverési aránya</string>
+    <string name="native_reverb_room">Visszhang térmérete</string>
+    <string name="sub_bass_db">Natív mélyhang (0–24 dB)</string>
+    <string name="android_sub_bass_level">Android mélyhang-erősség (0–24)</string>
+    <string name="output_gain_db">Kimeneti erősítés</string>
+    <string name="bass_gain_db">Mélyhangkiemelés</string>
+    <string name="equalizer">PULSE hangszínszabályzó</string>
+    <string name="equalizer_control">10 sávos hangszínszabályzó megnyitása</string>
     <string name="eq31">31.5 Hz</string>
     <string name="eq63">63 Hz</string>
     <string name="eq125">125 Hz</string>
@@ -26,14 +26,14 @@
     <string name="eq4k">4 kHz</string>
     <string name="eq8k">8 kHz</string>
     <string name="eq16k">16 kHz</string>
-    <string name="native_eq31">Native 31.5 Hz</string>
-    <string name="native_eq63">Native 63 Hz</string>
-    <string name="native_eq125">Native 125 Hz</string>
-    <string name="native_eq250">Native 250 Hz</string>
-    <string name="native_eq500">Native 500 Hz</string>
-    <string name="native_eq1k">Native 1 kHz</string>
-    <string name="native_eq2k">Native 2 kHz</string>
-    <string name="native_eq4k">Native 4 kHz</string>
-    <string name="native_eq8k">Native 8 kHz</string>
-    <string name="native_eq16k">Native 16 kHz</string>
+    <string name="native_eq31">Natív 31,5 Hz</string>
+    <string name="native_eq63">Natív 63 Hz</string>
+    <string name="native_eq125">Natív 125 Hz</string>
+    <string name="native_eq250">Natív 250 Hz</string>
+    <string name="native_eq500">Natív 500 Hz</string>
+    <string name="native_eq1k">Natív 1 kHz</string>
+    <string name="native_eq2k">Natív 2 kHz</string>
+    <string name="native_eq4k">Natív 4 kHz</string>
+    <string name="native_eq8k">Natív 8 kHz</string>
+    <string name="native_eq16k">Natív 16 kHz</string>
 </resources>
