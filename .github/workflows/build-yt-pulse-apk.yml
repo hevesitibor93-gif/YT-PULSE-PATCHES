@@ -6,6 +6,7 @@ on:
       - reseam-port
       - pulse-stable-20.05.46-stereo-reverb-theme
       - pulse-20.05.46-direct-audioprocessor-eos-fix
+      - pulse-20.05.46-stereo-bass-diagnostics
     paths:
       - ".github/workflows/build-yt-pulse-apk.yml"
       - "reseam/**"
