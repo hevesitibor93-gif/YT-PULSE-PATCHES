@@ -13,7 +13,11 @@ public final class PulseNativeProfile {
     }
 
     public static boolean isNativeReady() {
-        return SystemClock.elapsedRealtime() >= nativeActivationDelayUntil;
+        return activationDelayRemainingMs() == 0L;
+    }
+
+    public static long activationDelayRemainingMs() {
+        return Math.max(0L, nativeActivationDelayUntil - SystemClock.elapsedRealtime());
     }
 
     public static synchronized void ensureInitialized() {
