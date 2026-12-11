@@ -40,9 +40,9 @@ public final class PulseEqualizerDialog {
         engineStatus.setTextSize(12f);
         engineStatus.setTextColor(0xFF55E6A5);
         engineStatus.setText(PulseSettings.nativeEngineEnabled.getValue()
-            ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
+            ? "PULSE NATÍV DSP" : "ANDROID HANG");
         Switch nativeSwitch = new Switch(activity);
-        nativeSwitch.setText("Native DSP");
+        nativeSwitch.setText("Natív DSP");
         nativeSwitch.setChecked(PulseSettings.nativeEngineEnabled.getValue());
         engineRow.addView(engineStatus, new LinearLayout.LayoutParams(
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
@@ -88,7 +88,7 @@ public final class PulseEqualizerDialog {
         widthRow.setOrientation(LinearLayout.HORIZONTAL);
         widthRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView widthLabel = new TextView(activity);
-        widthLabel.setText("STEREO WIDTH");
+        widthLabel.setText("TÉRSZÉLESSÉG");
         widthLabel.setTextColor(Color.WHITE);
         widthLabel.setTextSize(12f);
         SeekBar widthSlider = new SeekBar(activity);
@@ -119,7 +119,7 @@ public final class PulseEqualizerDialog {
         reverbRow.setOrientation(LinearLayout.HORIZONTAL);
         reverbRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView reverbLabel = new TextView(activity);
-        reverbLabel.setText("REVERB");
+        reverbLabel.setText("VISSZHANG");
         reverbLabel.setTextColor(Color.WHITE);
         reverbLabel.setTextSize(12f);
         Switch reverbSwitch = new Switch(activity);
@@ -132,7 +132,7 @@ public final class PulseEqualizerDialog {
         reverbMixRow.setOrientation(LinearLayout.HORIZONTAL);
         reverbMixRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView reverbMixLabel = new TextView(activity);
-        reverbMixLabel.setText("WET MIX");
+        reverbMixLabel.setText("VISSZHANG ARÁNYA");
         reverbMixLabel.setTextColor(Color.WHITE);
         reverbMixLabel.setTextSize(12f);
         SeekBar reverbMixSlider = new SeekBar(activity);
@@ -167,7 +167,7 @@ public final class PulseEqualizerDialog {
         reverbRoomRow.setOrientation(LinearLayout.HORIZONTAL);
         reverbRoomRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView reverbRoomLabel = new TextView(activity);
-        reverbRoomLabel.setText("ROOM SIZE");
+        reverbRoomLabel.setText("TÉRMÉRET");
         reverbRoomLabel.setTextColor(Color.WHITE);
         reverbRoomLabel.setTextSize(12f);
         SeekBar reverbRoomSlider = new SeekBar(activity);
@@ -198,13 +198,13 @@ public final class PulseEqualizerDialog {
 
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
-            engineStatus.setText(nativeMode ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
+            engineStatus.setText(nativeMode ? "PULSE NATÍV DSP" : "ANDROID HANG");
             subBassRow.setVisibility(View.VISIBLE);
             widthRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             reverbRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             reverbMixRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             reverbRoomRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
-            subBassLabel.setText("SUB BASS");
+            subBassLabel.setText("MÉLYHANG");
             float subValue = nativeMode
                 ? PulseSettings.subBassDb.getValue().floatValue()
                 : PulseSettings.androidSubBassLevel.getValue().floatValue();
@@ -237,14 +237,14 @@ public final class PulseEqualizerDialog {
         updateEngineUi.run();
 
         Button reset = new Button(activity);
-        reset.setText("Reset EQ");
+        reset.setText("Hangszínszabályzó visszaállítása");
         reset.setOnClickListener(view -> {
             for (int i = 0; i < 10; i++) setBand(i, 0.0);
             equalizer.invalidate();
         });
 
         Button pulseSettings = new Button(activity);
-        pulseSettings.setText("PULSE Settings");
+        pulseSettings.setText("PULSE beállítások");
         pulseSettings.setOnClickListener(view -> {
             dialogSettings(activity);
         });
@@ -257,9 +257,9 @@ public final class PulseEqualizerDialog {
         content.addView(actions);
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-            .setTitle("PULSE 10-band Equalizer")
+            .setTitle("PULSE 10 sávos hangszínszabályzó")
             .setView(content)
-            .setPositiveButton("Close", (d, which) -> d.dismiss())
+            .setPositiveButton("Bezárás", (d, which) -> d.dismiss())
             .create();
         dialog.show();
         Window window = dialog.getWindow();
@@ -365,7 +365,7 @@ public final class PulseEqualizerDialog {
             super(activity);
             density = activity.getResources().getDisplayMetrics().density;
             setMinimumHeight(dp(activity, 180));
-            setContentDescription("Single-row ten-band graphic equalizer. Drag each vertical slider to adjust its gain.");
+            setContentDescription("Tízsávos grafikus hangszínszabályzó. A függőleges csúszkákkal állítható az egyes frekvenciasávok erősítése.");
         }
 
         private float d(float value) { return value * density; }
