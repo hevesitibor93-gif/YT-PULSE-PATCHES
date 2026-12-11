@@ -1,9 +1,6 @@
 name: Build YT PULSE 21.45.90 APK
 
 on:
-  push:
-    branches:
-      - pulse-youtube-21.45.90-eq-dsp-fix
   workflow_dispatch:
     inputs:
       source_url:
@@ -331,6 +328,7 @@ jobs:
           test -x "$BUILD_TOOLS/apksigner"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs --min-sdk-version 24 output/YT-PULSE-21.45.90.apk | tee output/signature-verification.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" output/signature-verification.txt
+          grep -F "Signer #1 certificate SHA-256 digest: 01d2ac470e8f86b75ef2d782b5dc9c2f52fbe0c2bc476c4900982fb480ed1a90" output/signature-verification.txt
           sha256sum output/YT-PULSE-21.45.90.apk
 
       - name: Verify launcher icon resource is actually assigned in AndroidManifest
