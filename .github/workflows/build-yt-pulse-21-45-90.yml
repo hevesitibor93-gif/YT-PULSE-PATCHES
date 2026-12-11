@@ -272,7 +272,8 @@ jobs:
           : > "$VERIFY/dex-strings.txt"
           while IFS= read -r dex; do
             unzip -p "$APK" "$dex" | strings >> "$VERIFY/dex-strings.txt"
-          done < <(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?[.]dex)
+          done < <(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?[.]dex$')
+          test -s "$VERIFY/dex-strings.txt"
           grep -F "PulseFlyoutMenu" "$VERIFY/dex-strings.txt"
           grep -F "attachToCurrentFlyout" "$VERIFY/dex-strings.txt"
           grep -F "addFlyoutButton" "$VERIFY/dex-strings.txt"
