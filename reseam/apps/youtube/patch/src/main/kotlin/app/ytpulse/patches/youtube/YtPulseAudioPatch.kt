@@ -164,6 +164,21 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
     then { opcode(Opcode.MOVE_RESULT) }
 }
 
+/** RVX records the live player flyout through these two extension entry points. */
+private val pulseDialogFlyoutFingerprint = method("YT PULSE RVX dialog flyout") {
+    inClass(klass("app.morphe.extension.youtube.patches.utils.FlyoutUtils"))
+    name("setBottomSheetFlyout")
+    params("Landroid/app/Dialog;")
+    returns("V")
+}
+
+private val pulsePopupFlyoutFingerprint = method("YT PULSE RVX popup flyout") {
+    inClass(klass("app.morphe.extension.youtube.patches.utils.FlyoutUtils"))
+    name("setPopupWindowFlyout")
+    params("Landroid/widget/PopupWindow;")
+    returns("V")
+}
+
 /** Connects the PULSE audio-effects engine and native player settings flyout. */
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
@@ -205,38 +220,22 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
 
-        // Keep RVX's native player layout unchanged. Add only a transparent tap
-        // proxy over the native overflow gear; the PULSE EQ row is injected into
-        // RVX's own flyout menu at runtime (Dialog and PopupWindow variants).
-        if (resources.exists("layout", "player_overflow_button_container")) {
-            resources.editXml("layout", "player_overflow_button_container") {
-                val gear = root.children.firstOrNull {
-                    it.tag.endsWith("TouchImageView")
-                }
-                val alreadyAdded = root.children.any {
-                    it["android:id"] == "@+id/yt_pulse_overflow_proxy"
-                }
-                if (gear != null && !alreadyAdded) {
-                    root.appendChild(createElement("app.ytpulse.extension.PulseOverflowProxy").apply {
-                        this["android:id"] = "@+id/yt_pulse_overflow_proxy"
-                        this["android:layout_width"] = "@dimen/controls_overlay_action_button_size"
-                        this["android:layout_height"] = "@dimen/controls_overlay_action_button_size"
-                        this["android:background"] = "@android:color/transparent"
-                        this["android:clickable"] = "true"
-                        this["android:focusable"] = "false"
-                        this["android:importantForAccessibility"] = "no"
-                        this["app:layout_constraintStart_toStartOf"] = "@id/new_player_overflow_button"
-                        this["app:layout_constraintEnd_toEndOf"] = "@id/new_player_overflow_button"
-                        this["app:layout_constraintTop_toTopOf"] = "@id/new_player_overflow_button"
-                        this["app:layout_constraintBottom_toBottomOf"] = "@id/new_player_overflow_button"
-                    })
-                    log.info("PULSE tap proxy attached to RVX native player overflow gear.")
-                } else {
-                    log.warn("PULSE overflow proxy not added: gear missing or proxy already exists.")
-                }
-            }
-        } else {
-            log.warn("PULSE player overflow container layout missing.")
+        // Hook the exact RVX flyout lifecycle instead of overlaying the gear.
+        // The callback posts to the main looper, so RVX has stored the Dialog/PopupWindow
+        // in FlyoutUtils before PULSE tries to append its row.
+        pulseDialogFlyoutFingerprint.before {
+            callStatic(
+                "app.ytpulse.extension.PulseFlyoutMenu",
+                "attachToCurrentFlyout",
+                "()V",
+            )
+        }
+        pulsePopupFlyoutFingerprint.before {
+            callStatic(
+                "app.ytpulse.extension.PulseFlyoutMenu",
+                "attachToCurrentFlyout",
+                "()V",
+            )
         }
 
 
