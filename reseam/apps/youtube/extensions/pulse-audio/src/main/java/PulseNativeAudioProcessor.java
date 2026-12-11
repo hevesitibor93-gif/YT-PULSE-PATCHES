@@ -308,6 +308,12 @@ public final class PulseNativeAudioProcessor extends bnr {
             for (Biquad filter : channel) filter.reset();
         }
         for (Biquad filter : subFilters) filter.reset();
+        for (int channel = 0; channel < reverbDelayA.length; channel++) {
+            java.util.Arrays.fill(reverbDelayA[channel], 0f);
+            java.util.Arrays.fill(reverbDelayB[channel], 0f);
+            reverbIndexA[channel] = 0;
+            reverbIndexB[channel] = 0;
+        }
     }
 
     private static float softClipOutput(float value) {
