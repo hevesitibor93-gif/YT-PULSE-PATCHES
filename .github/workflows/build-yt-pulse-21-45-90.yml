@@ -130,8 +130,8 @@ jobs:
           # Capture the exact 21.45.90 Media3 audio processor chain and AudioTrack call sites.
           mkdir -p output/source-audio-smali
           AUDIO_ROOT="$RUNNER_TEMP/youtube-decoded"
-          grep -R -n -E 'ExoPlayer:AudioTrackReleaseThread|AudioTrack;->getAudioSessionId|AudioTrack;-><init>|DefaultAudioSink|BaseAudioProcessor|AudioProcessor|AudioSink|AudioTrackPositionTracker' "$AUDIO_ROOT"/smali* > output/source-audio-smali/audio-call-sites.txt || true
-          grep -R -l -E 'ExoPlayer:AudioTrackReleaseThread|AudioTrack;->getAudioSessionId|AudioTrack;-><init>|DefaultAudioSink|BaseAudioProcessor|AudioProcessor|AudioSink|AudioTrackPositionTracker' "$AUDIO_ROOT"/smali* > "$RUNNER_TEMP/audio-smali-files.txt" || true
+          grep -R -n -E 'ExoPlayer:AudioTrackReleaseThread|AudioTrack;->getAudioSessionId|AudioTrack;-><init>|DefaultAudioSink|BaseAudioProcessor|AudioProcessor|AudioSink|AudioTrackPositionTracker|Ldul;|Ldec;|Lddz;|Ldtq;|Ldur;|Ldtk;|Labtn;' "$AUDIO_ROOT"/smali* > output/source-audio-smali/audio-call-sites.txt || true
+          grep -R -l -E 'ExoPlayer:AudioTrackReleaseThread|AudioTrack;->getAudioSessionId|AudioTrack;-><init>|DefaultAudioSink|BaseAudioProcessor|AudioProcessor|AudioSink|AudioTrackPositionTracker|Ldul;|Ldec;|Lddz;|Ldtq;|Ldur;|Ldtk;|Labtn;' "$AUDIO_ROOT"/smali* > "$RUNNER_TEMP/audio-smali-files.txt" || true
           while IFS= read -r file; do
             test -n "$file" || continue
             rel="${file#"$AUDIO_ROOT/"}"
