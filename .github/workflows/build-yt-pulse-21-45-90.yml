@@ -154,7 +154,35 @@ jobs:
           echo "RESEAM_BUNDLE_KEY=$RUNNER_TEMP/yt-pulse-test.key" >> "$GITHUB_ENV"
 
       - name: Build YT PULSE patch bundle
-        run: gradle -p reseam bundle --no-daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/yt-pulse-gradle-bundle.log"
+          for attempt in 1 2 3; do
+            echo "Building YT PULSE Reseam bundle (attempt $attempt/3)"
+            if gradle -p reseam bundle --no-daemon 2>&1 | tee "$LOG"; then
+              exit 0
+            else
+              status=${PIPESTATUS[0]}
+            fi
+            if ! grep -Fq "Plugin [id: 'app.reseam.workspace', version: '1.4.1'] was not found" "$LOG"; then
+              exit "$status"
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Reseam 1.4.1 plugin repository did not recover after three attempts."
+              exit "$status"
+            fi
+            echo "Temporary Reseam plugin resolution failure; retrying with refreshed dependencies."
+            sleep $((attempt * 15))
+            if gradle -p reseam bundle --no-daemon --refresh-dependencies 2>&1 | tee "$LOG"; then
+              exit 0
+            else
+              status=${PIPESTATUS[0]}
+            fi
+            if ! grep -Fq "Plugin [id: 'app.reseam.workspace', version: '1.4.1'] was not found" "$LOG"; then
+              exit "$status"
+            fi
+          done
 
       - name: Build patched Anddea RVX bundle for YouTube 21.45.90
         env:
@@ -226,15 +254,21 @@ jobs:
           mkdir -p "$VERIFY"
           test -s "$APK"
           grep -Fq "PULSE Control Center inserted as first PreferenceScreen entry" output/patch-apply.log
-          printf '%s\\n' "PULSE settings insertion confirmed by patch log; flyout lifecycle integration is included in the PULSE patch bundle." | tee "$VERIFY/patch-integration.txt"
+          grep -Fq "PULSE hooked RVX Dialog and PopupWindow flyout lifecycle entry points." output/patch-apply.log
           : > "$VERIFY/dex-strings.txt"
           while IFS= read -r dex; do
             unzip -p "$APK" "$dex" | strings >> "$VERIFY/dex-strings.txt"
           done < <(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?\\.dex$')
           grep -F "PulseFlyoutMenu" "$VERIFY/dex-strings.txt"
+          grep -F "attachToCurrentFlyout" "$VERIFY/dex-strings.txt"
+          grep -F "addFlyoutButton" "$VERIFY/dex-strings.txt"
+          grep -F "setBottomSheetFlyout" "$VERIFY/dex-strings.txt"
+          grep -F "setPopupWindowFlyout" "$VERIFY/dex-strings.txt"
+          grep -F "PULSE hangszínszabályzó" "$VERIFY/dex-strings.txt"
+          printf '%s\\n' "RVX Dialog/PopupWindow lifecycle hooks and native flyout-item API verified in the patched DEX." | tee "$VERIFY/flyout-integration.txt"
           unzip -p "$APK" resources.arsc | strings > "$VERIFY/resource-strings.txt"
           grep -F "PULSE Control Center" "$VERIFY/resource-strings.txt"
-          echo "Verified: PULSE flyout injector and Control Center resources are packaged."
+          echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
 
       - name: Upload patched resource verification
         uses: actions/upload-artifact@v4
