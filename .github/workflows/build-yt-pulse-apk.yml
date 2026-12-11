@@ -50,7 +50,7 @@ jobs:
       - name: Render detailed neon launcher artwork
         run: |
           set -euo pipefail
-          sudo apt-get update
+          sudo apt-get update || true
           sudo apt-get install -y librsvg2-bin
           ICON_DIR="reseam/apps/youtube/patch/src/main/resources/youtube/pulsebutton/drawable"
           test -s "$ICON_DIR/yt_pulse_launcher.svg"
