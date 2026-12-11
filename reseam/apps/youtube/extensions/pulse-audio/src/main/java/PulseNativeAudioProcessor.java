@@ -26,9 +26,7 @@ public final class PulseNativeAudioProcessor extends bnr {
     private int encoding;
     private Biquad[][] eqFilters = new Biquad[0][];
     private Biquad[] subFilters = new Biquad[0];
-    private Biquad[] vocalPresenceFilters = new Biquad[0];
-    private Biquad[] sibilanceControlFilters = new Biquad[0];
-    private Biquad[] airShelfFilters = new Biquad[0];
+
     private final float[] currentEq = new float[10];
     private float currentSubBass;
     private float[][] reverbDelayA = new float[0][];
@@ -142,9 +140,6 @@ public final class PulseNativeAudioProcessor extends bnr {
                         processed = eqFilters[channel][band].process(processed);
                     }
 
-                    processed = vocalPresenceFilters[channel].process(processed);
-                    processed = sibilanceControlFilters[channel].process(processed);
-                    processed = airShelfFilters[channel].process(processed);
                     processed = subFilters[channel].process(processed);
                     processedSamples[sampleIndex++] = processed;
                 }
@@ -218,9 +213,6 @@ public final class PulseNativeAudioProcessor extends bnr {
         encoding = pendingEncoding;
         eqFilters = new Biquad[channelCount > 0 ? channelCount : 0][10];
         subFilters = new Biquad[channelCount > 0 ? channelCount : 0];
-        vocalPresenceFilters = new Biquad[channelCount > 0 ? channelCount : 0];
-        sibilanceControlFilters = new Biquad[channelCount > 0 ? channelCount : 0];
-        airShelfFilters = new Biquad[channelCount > 0 ? channelCount : 0];
         reverbDelayA = new float[channelCount > 0 ? channelCount : 0][];
         reverbDelayB = new float[channelCount > 0 ? channelCount : 0][];
         reverbDelayC = new float[channelCount > 0 ? channelCount : 0][];
@@ -234,12 +226,6 @@ public final class PulseNativeAudioProcessor extends bnr {
                 eqFilters[channel][band] = new Biquad();
             }
             subFilters[channel] = new Biquad();
-            vocalPresenceFilters[channel] = new Biquad();
-            vocalPresenceFilters[channel].setPeaking(sampleRate, 3200f, 0.85f, 0.8f);
-            sibilanceControlFilters[channel] = new Biquad();
-            sibilanceControlFilters[channel].setPeaking(sampleRate, 6400f, 2.0f, -1.0f);
-            airShelfFilters[channel] = new Biquad();
-            airShelfFilters[channel].setHighShelf(sampleRate, 10000f, 1.0f);
             reverbDelayA[channel] = new float[Math.max(1, sampleRate * 29 / 1000)];
             reverbDelayB[channel] = new float[Math.max(1, sampleRate * 37 / 1000)];
             reverbDelayC[channel] = new float[Math.max(1, sampleRate * 41 / 1000)];
@@ -322,9 +308,6 @@ public final class PulseNativeAudioProcessor extends bnr {
         encoding = 0;
         eqFilters = new Biquad[0][];
         subFilters = new Biquad[0];
-        vocalPresenceFilters = new Biquad[0];
-        sibilanceControlFilters = new Biquad[0];
-        airShelfFilters = new Biquad[0];
         reverbDelayA = new float[0][];
         reverbDelayB = new float[0][];
         reverbDelayC = new float[0][];
@@ -341,9 +324,6 @@ public final class PulseNativeAudioProcessor extends bnr {
             for (Biquad filter : channel) filter.reset();
         }
         for (Biquad filter : subFilters) filter.reset();
-        for (Biquad filter : vocalPresenceFilters) filter.reset();
-        for (Biquad filter : sibilanceControlFilters) filter.reset();
-        for (Biquad filter : airShelfFilters) filter.reset();
         for (int channel = 0; channel < reverbDelayA.length; channel++) {
             java.util.Arrays.fill(reverbDelayA[channel], 0f);
             java.util.Arrays.fill(reverbDelayB[channel], 0f);
