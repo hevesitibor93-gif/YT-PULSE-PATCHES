@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           curl -fsSL -o "$RUNNER_TEMP/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar"
           java -jar "$RUNNER_TEMP/apktool.jar" d -f input/youtube-21.45.90-single.apk -o "$RUNNER_TEMP/youtube-decoded"
-          mkdir -p output/source-layout-inspection output/source-player-smali output/source-settings-xml output/source-audio-smali
+          mkdir -p output/source-layout-inspection output/source-player-smali output/source-settings-xml
           grep -R -l -F "Media progress reported outside media playback: " "$RUNNER_TEMP/youtube-decoded"/smali* > "$RUNNER_TEMP/player-method-files.txt" || true
           while IFS= read -r file; do
             test -n "$file" || continue
@@ -126,19 +126,6 @@ jobs:
           grep -R -n -F 'Landroidx/preference/Preference;' "$RUNNER_TEMP"/youtube-decoded/smali* > output/source-player-smali/preference-call-sites.txt || true
           echo "Preference-related smali diagnostics:"
           find output/source-player-smali -maxdepth 1 -type f -iname '*Preference*' -printf '%f\\n' | sort
-          # Capture the actual 21.45.90 AudioTrack and Media3 processor implementation.
-          AUDIO_MATCHES="$RUNNER_TEMP/audio-smali-files.txt"
-          grep -R -l -E 'ExoPlayer:AudioTrackReleaseThread|DefaultAudioSink[.]java|BaseAudioProcessor[.]java|AudioProcessor[.]java|Landroid/media/AudioTrack;->getAudioSessionId[(][)]I|Landroid/media/AudioTrack;-><init>' "$RUNNER_TEMP/youtube-decoded"/smali* > "$AUDIO_MATCHES" || true
-          sort -u "$AUDIO_MATCHES" -o "$AUDIO_MATCHES"
-          while IFS= read -r file; do
-            test -n "$file" || continue
-            rel="${file#"$RUNNER_TEMP/youtube-decoded/"}"
-            safe="$(printf '%s' "$rel" | tr '/' '_')"
-            cp "$file" "output/source-audio-smali/$safe"
-          done < "$AUDIO_MATCHES"
-          grep -R -n -E 'ExoPlayer:AudioTrackReleaseThread|Landroid/media/AudioTrack;->getAudioSessionId[(][)]I|Landroid/media/AudioTrack;-><init>|DefaultAudioSink|BaseAudioProcessor|AudioProcessor' "$RUNNER_TEMP/youtube-decoded"/smali* > output/source-audio-smali/audio-call-sites.txt || true
-          echo "Audio implementation smali files:"
-          find output/source-audio-smali -maxdepth 1 -type f -print | sort
           find output/source-layout-inspection -type f -maxdepth 1 -print
           find output/source-player-smali -type f -maxdepth 1 -print
       - name: Upload source player diagnostics
@@ -149,7 +136,6 @@ jobs:
             output/source-layout-inspection/
             output/source-player-smali/
             output/source-settings-xml/
-            output/source-audio-smali/
           if-no-files-found: warn
           retention-days: 7
 
