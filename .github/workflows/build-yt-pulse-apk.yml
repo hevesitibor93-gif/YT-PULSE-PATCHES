@@ -9,6 +9,7 @@ on:
       - pulse-20.05.46-stereo-bass-diagnostics
       - pulse-20.05.46-foreground-autoplay-clean
       - pulse-20.05.46-master-dsp-bypass-test
+      - pulse-20.05.46-enable-playlist-autoplay
     paths:
       - ".github/workflows/build-yt-pulse-apk.yml"
       - "reseam/**"
