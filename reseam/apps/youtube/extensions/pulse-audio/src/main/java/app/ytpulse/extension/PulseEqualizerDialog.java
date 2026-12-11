@@ -163,6 +163,39 @@ public final class PulseEqualizerDialog {
         widthValue.setText(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()) + "%");
         reverbMixValue.setText(Math.round(PulseSettings.nativeReverbMix.getValue().floatValue()) + "%");
 
+        LinearLayout reverbRoomRow = new LinearLayout(activity);
+        reverbRoomRow.setOrientation(LinearLayout.HORIZONTAL);
+        reverbRoomRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView reverbRoomLabel = new TextView(activity);
+        reverbRoomLabel.setText("ROOM SIZE");
+        reverbRoomLabel.setTextColor(Color.WHITE);
+        reverbRoomLabel.setTextSize(12f);
+        SeekBar reverbRoomSlider = new SeekBar(activity);
+        reverbRoomSlider.setMax(90);
+        reverbRoomSlider.setProgress(Math.round(PulseSettings.nativeReverbRoom.getValue().floatValue()) - 10);
+        reverbRoomSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF7C9CFF));
+        reverbRoomSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFF7C9CFF));
+        TextView reverbRoomValue = new TextView(activity);
+        reverbRoomValue.setTextColor(0xFF7C9CFF);
+        reverbRoomValue.setTextSize(12f);
+        reverbRoomValue.setMinWidth(dp(activity, 48));
+        reverbRoomValue.setGravity(Gravity.END);
+        reverbRoomRow.addView(reverbRoomLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
+        reverbRoomRow.addView(reverbRoomSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        reverbRoomRow.addView(reverbRoomValue);
+        content.addView(reverbRoomRow);
+        reverbRoomValue.setText(Math.round(PulseSettings.nativeReverbRoom.getValue().floatValue()) + "%");
+        reverbRoomSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                int value = progress + 10;
+                PulseSettings.nativeReverbRoom.setValue((double) value);
+                reverbRoomValue.setText(value + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
             engineStatus.setText(nativeMode ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
@@ -170,6 +203,7 @@ public final class PulseEqualizerDialog {
             widthRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             reverbRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             reverbMixRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
+            reverbRoomRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             subBassLabel.setText("SUB BASS");
             float subValue = nativeMode
                 ? PulseSettings.subBassDb.getValue().floatValue()
