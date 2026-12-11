@@ -94,17 +94,46 @@ public final class PulseNativeAudioProcessorFactory {
             Object processor = processorClass.getDeclaredConstructor().newInstance();
             Array.set(expanded, customCount, processor);
 
-            // Use the exact one-argument bnq[] constructor present in the
-            // inspected YouTube 20.05.46 chain class. Never select an arbitrary
-            // three-Object constructor from this heavily overloaded class.
-            Constructor<?> chainConstructor = chainClass.getDeclaredConstructor(expanded.getClass());
-            chainConstructor.setAccessible(true);
-            Object replacement = chainConstructor.newInstance(expanded);
+            // Keep the exact existing Media3 built-in instances. The one-argument
+            // DefaultAudioProcessorChain constructor creates fresh Sonic and
+            // SilenceSkipping processors; replacing them can disturb playback
+            // clock/EOS state during a stream transition.
+            Object silenceSkippingProcessor = Array.get(existingArray, length - 2);
+            Object sonicProcessor = Array.get(existingArray, length - 1);
+            Object replacement = null;
+            boolean preservedBuiltIns = false;
+
+            // Match the concrete runtime parameter types, not broad Object/
+            // AudioProcessor overloads. This avoids selecting an unrelated
+            // three-argument constructor on the obfuscated chain class.
+            for (Constructor<?> candidate : chainClass.getDeclaredConstructors()) {
+                Class<?>[] parameters = candidate.getParameterTypes();
+                if (parameters.length == 3
+                        && parameters[0].equals(expanded.getClass())
+                        && parameters[1].equals(silenceSkippingProcessor.getClass())
+                        && parameters[2].equals(sonicProcessor.getClass())) {
+                    candidate.setAccessible(true);
+                    replacement = candidate.newInstance(
+                        expanded, silenceSkippingProcessor, sonicProcessor);
+                    preservedBuiltIns = true;
+                    break;
+                }
+            }
+
+            // Retain the previously verified constructor as a compatibility
+            // fallback if this YouTube build exposes no exact typed overload.
+            if (replacement == null) {
+                Constructor<?> chainConstructor =
+                    chainClass.getDeclaredConstructor(expanded.getClass());
+                chainConstructor.setAccessible(true);
+                replacement = chainConstructor.newInstance(expanded);
+                Log.w(TAG, "Exact built-in-preserving constructor unavailable; using one-argument fallback");
+            }
             chainField.set(builder, replacement);
 
             app.ytpulse.extension.PulseNativeDiagnostics.processorInjected(customCount + 1);
             Log.i(TAG, "Processor injected: suppliedCount=" + (customCount + 1)
-                + " preservedBuiltIns=2 total=" + (customCount + 3));
+                + " preservedBuiltIns=" + preservedBuiltIns + " total=" + (customCount + 3));
             processorClass.getMethod("ensureNativeProfileInitialized").invoke(null);
         } catch (Throwable error) {
             Throwable cause = error;
