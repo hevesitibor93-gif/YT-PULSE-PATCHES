@@ -32,7 +32,7 @@ public final class PulseFlyoutMenu {
 
     @Export
     public static void attachToCurrentFlyout() {
-        MAIN.post(() -> retryAttach(0));
+        MAIN.postDelayed(() -> retryAttach(0), 80L);
     }
 
     private static void retryAttach(int attempt) {
@@ -111,11 +111,12 @@ public final class PulseFlyoutMenu {
     private static Object currentFlyout() {
         try {
             Class<?> utils = Class.forName(FLYOUT_UTILS);
-            Object dialog = readStaticField(utils, "flyoutDialog");
-            if (dialog instanceof Dialog && ((Dialog) dialog).isShowing()) return dialog;
-
+            // Prefer the newer player PopupWindow when both RVX flyout references exist.
             Object popup = readStaticField(utils, "flyoutPopupWindow");
             if (popup instanceof PopupWindow && ((PopupWindow) popup).isShowing()) return popup;
+
+            Object dialog = readStaticField(utils, "flyoutDialog");
+            if (dialog instanceof Dialog && ((Dialog) dialog).isShowing()) return dialog;
         } catch (Throwable ignored) {
         }
         return null;
