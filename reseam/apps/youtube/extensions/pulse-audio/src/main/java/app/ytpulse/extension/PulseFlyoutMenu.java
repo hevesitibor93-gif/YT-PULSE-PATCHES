@@ -112,7 +112,7 @@ public final class PulseFlyoutMenu {
                     return true;
                 }
 
-                ViewGroup menu = findMenuContainer(decor);
+                ViewGroup menu = findMenuContainer(flyout, decor);
                 if (menu == null) return true;
 
                 for (int i = 0; i < menu.getChildCount(); i++) {
@@ -148,7 +148,33 @@ public final class PulseFlyoutMenu {
      * Find the actual list by its repeated text-bearing menu rows, rather than
      * assuming a fixed FrameLayout/CoordinatorLayout child-index chain.
      */
-    private static ViewGroup findMenuContainer(View root) {
+    /**
+     * Ask RVX for the exact menu container it uses for its own injected rows.
+     * This avoids guessing between nested LinearLayouts in YouTube 21.45+ flyouts.
+     */
+    private static ViewGroup findMenuContainer(Object flyout, View root) {
+        try {
+            Class<?> flyoutUtils = Class.forName(
+                "app.morphe.extension.youtube.patches.utils.FlyoutUtils"
+            );
+            java.lang.reflect.Method finder = flyoutUtils.getDeclaredMethod(
+                "getFlyoutMenuInfo", Object.class, int.class
+            );
+            finder.setAccessible(true);
+            Object menuInfo = finder.invoke(null, flyout, 0);
+            if (menuInfo != null) {
+                java.lang.reflect.Method getter = menuInfo.getClass().getDeclaredMethod("menuContainer");
+                getter.setAccessible(true);
+                Object container = getter.invoke(menuInfo);
+                if (container instanceof ViewGroup) return (ViewGroup) container;
+            }
+        } catch (Throwable ignored) {
+            // Keep a structural fallback for RVX versions that rename the private helper.
+        }
+        return findMenuContainerFallback(root);
+    }
+
+    private static ViewGroup findMenuContainerFallback(View root) {
         if (!(root instanceof ViewGroup)) return null;
         ViewGroup group = (ViewGroup) root;
         ViewGroup best = null;
@@ -166,7 +192,7 @@ public final class PulseFlyoutMenu {
         }
 
         for (int i = 0; i < group.getChildCount(); i++) {
-            ViewGroup child = findMenuContainer(group.getChildAt(i));
+            ViewGroup child = findMenuContainerFallback(group.getChildAt(i));
             if (child != null) {
                 int score = 0;
                 for (int k = 0; k < child.getChildCount(); k++) {
