@@ -68,7 +68,7 @@ public final class PulseEqualizerDialog {
                 : PulseSettings.androidSubBassLevel.getValue().floatValue()) * 2f
         ));
         TextView subBassValue = new TextView(activity);
-        subBassValue.setTextColor(0xFF27C6D9);
+        subBassValue.setTextColor(0xFFFFB74D);
         subBassValue.setTextSize(12f);
         subBassValue.setMinWidth(dp(activity, 48));
         subBassValue.setGravity(Gravity.END);
@@ -81,47 +81,88 @@ public final class PulseEqualizerDialog {
         subBassRow.addView(subBassValue);
         content.addView(subBassRow);
 
-        LinearLayout harmonicRow = new LinearLayout(activity);
-        harmonicRow.setOrientation(LinearLayout.HORIZONTAL);
-        harmonicRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView harmonicLabel = new TextView(activity);
-        harmonicLabel.setText("HARMONIC");
-        harmonicLabel.setTextColor(Color.WHITE);
-        harmonicLabel.setTextSize(12f);
-        SeekBar harmonicSlider = new SeekBar(activity);
-        harmonicSlider.setMax(100);
-        harmonicSlider.setProgress(Math.round(
-            PulseSettings.nativeHarmonicEnhancement.getValue().floatValue()
-        ));
-        TextView harmonicValue = new TextView(activity);
-        harmonicValue.setTextColor(0xFF27C6D9);
-        harmonicValue.setTextSize(12f);
-        harmonicValue.setMinWidth(dp(activity, 42));
-        harmonicValue.setGravity(Gravity.END);
-        harmonicRow.addView(harmonicLabel, new LinearLayout.LayoutParams(
-            dp(activity, 78), LinearLayout.LayoutParams.WRAP_CONTENT
-        ));
-        harmonicRow.addView(harmonicSlider, new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-        ));
-        harmonicRow.addView(harmonicValue);
-        content.addView(harmonicRow);
-        harmonicSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        LinearLayout widthRow = new LinearLayout(activity);
+        widthRow.setOrientation(LinearLayout.HORIZONTAL);
+        widthRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView widthLabel = new TextView(activity);
+        widthLabel.setText("STEREO WIDTH");
+        widthLabel.setTextColor(Color.WHITE);
+        widthLabel.setTextSize(12f);
+        SeekBar widthSlider = new SeekBar(activity);
+        widthSlider.setMax(200);
+        widthSlider.setProgress(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()));
+        TextView widthValue = new TextView(activity);
+        widthValue.setTextColor(0xFF55E6A5);
+        widthValue.setTextSize(12f);
+        widthValue.setMinWidth(dp(activity, 48));
+        widthValue.setGravity(Gravity.END);
+        widthRow.addView(widthLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
+        widthRow.addView(widthSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        widthRow.addView(widthValue);
+        content.addView(widthRow);
+        widthSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (!fromUser) return;
-                PulseSettings.nativeHarmonicEnhancement.setValue((double) progress);
-                harmonicValue.setText(progress + "%");
+                PulseSettings.nativeStereoWidth.setValue((double) progress);
+                widthValue.setText(progress + "%");
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
+        LinearLayout reverbRow = new LinearLayout(activity);
+        reverbRow.setOrientation(LinearLayout.HORIZONTAL);
+        reverbRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView reverbLabel = new TextView(activity);
+        reverbLabel.setText("REVERB");
+        reverbLabel.setTextColor(Color.WHITE);
+        reverbLabel.setTextSize(12f);
+        Switch reverbSwitch = new Switch(activity);
+        reverbSwitch.setChecked(PulseSettings.nativeReverbEnabled.getValue());
+        reverbRow.addView(reverbLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        reverbRow.addView(reverbSwitch);
+        content.addView(reverbRow);
+
+        LinearLayout reverbMixRow = new LinearLayout(activity);
+        reverbMixRow.setOrientation(LinearLayout.HORIZONTAL);
+        reverbMixRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView reverbMixLabel = new TextView(activity);
+        reverbMixLabel.setText("WET MIX");
+        reverbMixLabel.setTextColor(Color.WHITE);
+        reverbMixLabel.setTextSize(12f);
+        SeekBar reverbMixSlider = new SeekBar(activity);
+        reverbMixSlider.setMax(40);
+        reverbMixSlider.setProgress(Math.round(PulseSettings.nativeReverbMix.getValue().floatValue()));
+        TextView reverbMixValue = new TextView(activity);
+        reverbMixValue.setTextColor(0xFFB58CFF);
+        reverbMixValue.setTextSize(12f);
+        reverbMixValue.setMinWidth(dp(activity, 48));
+        reverbMixValue.setGravity(Gravity.END);
+        reverbMixRow.addView(reverbMixLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
+        reverbMixRow.addView(reverbMixSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        reverbMixRow.addView(reverbMixValue);
+        content.addView(reverbMixRow);
+        reverbSwitch.setOnCheckedChangeListener((button, checked) ->
+            PulseSettings.nativeReverbEnabled.setValue(checked));
+        reverbMixSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                PulseSettings.nativeReverbMix.setValue((double) progress);
+                reverbMixValue.setText(progress + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        widthValue.setText(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()) + "%");
+        reverbMixValue.setText(Math.round(PulseSettings.nativeReverbMix.getValue().floatValue()) + "%");
+
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
             engineStatus.setText(nativeMode ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
             subBassRow.setVisibility(View.VISIBLE);
-            harmonicRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
-            harmonicValue.setText(Math.round(PulseSettings.nativeHarmonicEnhancement.getValue().floatValue()) + "%");
+            widthRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
+            reverbRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
+            reverbMixRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             subBassLabel.setText("SUB BASS");
             float subValue = nativeMode
                 ? PulseSettings.subBassDb.getValue().floatValue()
@@ -293,7 +334,8 @@ public final class PulseEqualizerDialog {
                 canvas.drawLine(x, top, x, bottom, paint);
 
                 paint.setStrokeWidth(d(3.5f));
-                paint.setColor(0xFF27C6D9);
+                int[] spectrum = {0xFFFF5C7A, 0xFFFF9F43, 0xFFFFD166, 0xFFB8E986, 0xFF55E6A5, 0xFF43D9D9, 0xFF4DB6FF, 0xFF7C9CFF, 0xFFB58CFF, 0xFFFF7BD5};
+                paint.setColor(spectrum[i]);
                 canvas.drawLine(x, center, x, y, paint);
 
                 paint.setStyle(Paint.Style.FILL);
