@@ -26,6 +26,9 @@ public final class PulseNativeAudioProcessor extends bnr {
     private int encoding;
     private Biquad[][] eqFilters = new Biquad[0][];
     private Biquad[] subFilters = new Biquad[0];
+    private Biquad[] vocalPresenceFilters = new Biquad[0];
+    private Biquad[] sibilanceControlFilters = new Biquad[0];
+    private Biquad[] airShelfFilters = new Biquad[0];
     private final float[] currentEq = new float[10];
     private float currentSubBass;
     private float[][] reverbDelayA = new float[0][];
@@ -119,7 +122,6 @@ public final class PulseNativeAudioProcessor extends bnr {
                 processingSamples = new float[requiredSamples];
             }
             float[] processedSamples = processingSamples;
-            float peak = 0.0f;
             int sampleIndex = 0;
             final float stereoWidth = Math.max(0.0f, Math.min(2.0f,
                 PulseSettings.nativeStereoWidth.getValue().floatValue() / 100.0f));
@@ -140,6 +142,9 @@ public final class PulseNativeAudioProcessor extends bnr {
                         processed = eqFilters[channel][band].process(processed);
                     }
 
+                    processed = vocalPresenceFilters[channel].process(processed);
+                    processed = sibilanceControlFilters[channel].process(processed);
+                    processed = airShelfFilters[channel].process(processed);
                     processed = subFilters[channel].process(processed);
                     processedSamples[sampleIndex++] = processed;
                 }
@@ -174,21 +179,12 @@ public final class PulseNativeAudioProcessor extends bnr {
                             + (a + b + c + d) * (0.125f * reverbMix);
                     }
                 }
-                for (int channel = 0; channel < channelCount; channel++) {
-                    peak = Math.max(peak, Math.abs(processedSamples[sampleIndex - channelCount + channel]));
-                }
             }
 
             float outputGainDb = Math.max(-12.0f, Math.min(12.0f,
                 PulseSettings.outputGainDb.getValue().floatValue()));
-            float requestedGain = (float) Math.pow(10.0, outputGainDb / 20.0);
-            float peakGuardGain = peak > 0.000001f
-                ? Math.min(requestedGain, 0.999f / peak)
-                : requestedGain;
-
-            // Apply one uniform gain to the entire PCM block. This is peak headroom,
-            // not compression: the waveform and its crest factor remain unchanged.
-            currentOutputGain = peakGuardGain;
+            // Manual gain only: no automatic block-level gain reduction.
+            currentOutputGain = (float) Math.pow(10.0, outputGainDb / 20.0);
 
             // The reusable array may be larger than this PCM block. Write only
             // the samples produced by the current input, never stale tail data.
@@ -222,6 +218,9 @@ public final class PulseNativeAudioProcessor extends bnr {
         encoding = pendingEncoding;
         eqFilters = new Biquad[channelCount > 0 ? channelCount : 0][10];
         subFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        vocalPresenceFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        sibilanceControlFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        airShelfFilters = new Biquad[channelCount > 0 ? channelCount : 0];
         reverbDelayA = new float[channelCount > 0 ? channelCount : 0][];
         reverbDelayB = new float[channelCount > 0 ? channelCount : 0][];
         reverbDelayC = new float[channelCount > 0 ? channelCount : 0][];
@@ -235,6 +234,12 @@ public final class PulseNativeAudioProcessor extends bnr {
                 eqFilters[channel][band] = new Biquad();
             }
             subFilters[channel] = new Biquad();
+            vocalPresenceFilters[channel] = new Biquad();
+            vocalPresenceFilters[channel].setPeaking(sampleRate, 3200f, 0.85f, 0.8f);
+            sibilanceControlFilters[channel] = new Biquad();
+            sibilanceControlFilters[channel].setPeaking(sampleRate, 6400f, 2.0f, -1.0f);
+            airShelfFilters[channel] = new Biquad();
+            airShelfFilters[channel].setHighShelf(sampleRate, 10000f, 1.0f);
             reverbDelayA[channel] = new float[Math.max(1, sampleRate * 29 / 1000)];
             reverbDelayB[channel] = new float[Math.max(1, sampleRate * 37 / 1000)];
             reverbDelayC[channel] = new float[Math.max(1, sampleRate * 41 / 1000)];
@@ -317,6 +322,9 @@ public final class PulseNativeAudioProcessor extends bnr {
         encoding = 0;
         eqFilters = new Biquad[0][];
         subFilters = new Biquad[0];
+        vocalPresenceFilters = new Biquad[0];
+        sibilanceControlFilters = new Biquad[0];
+        airShelfFilters = new Biquad[0];
         reverbDelayA = new float[0][];
         reverbDelayB = new float[0][];
         reverbDelayC = new float[0][];
@@ -333,6 +341,9 @@ public final class PulseNativeAudioProcessor extends bnr {
             for (Biquad filter : channel) filter.reset();
         }
         for (Biquad filter : subFilters) filter.reset();
+        for (Biquad filter : vocalPresenceFilters) filter.reset();
+        for (Biquad filter : sibilanceControlFilters) filter.reset();
+        for (Biquad filter : airShelfFilters) filter.reset();
         for (int channel = 0; channel < reverbDelayA.length; channel++) {
             java.util.Arrays.fill(reverbDelayA[channel], 0f);
             java.util.Arrays.fill(reverbDelayB[channel], 0f);
@@ -390,6 +401,21 @@ public final class PulseNativeAudioProcessor extends bnr {
             b2 = ((1.0 + cos) * 0.5) / a0;
             a1 = (-2.0 * cos) / a0;
             a2 = (1.0 - alpha) / a0;
+        }
+
+        void setHighShelf(int rate, float frequency, float gainDb) {
+            if (Math.abs(gainDb) < 0.001f || frequency >= rate * 0.49f) { identity(); return; }
+            double a = Math.pow(10.0, gainDb / 40.0);
+            double w0 = 2.0 * Math.PI * frequency / rate;
+            double cos = Math.cos(w0), sin = Math.sin(w0);
+            double alpha = sin * 0.5 * Math.sqrt(2.0);
+            double beta = 2.0 * Math.sqrt(a) * alpha;
+            double a0 = (a + 1.0) - (a - 1.0) * cos + beta;
+            b0 = a * ((a + 1.0) + (a - 1.0) * cos + beta) / a0;
+            b1 = -2.0 * a * ((a - 1.0) + (a + 1.0) * cos) / a0;
+            b2 = a * ((a + 1.0) + (a - 1.0) * cos - beta) / a0;
+            a1 = 2.0 * ((a - 1.0) - (a + 1.0) * cos) / a0;
+            a2 = ((a + 1.0) - (a - 1.0) * cos - beta) / a0;
         }
 
         void setLowShelf(int rate, float frequency, float gainDb) {
