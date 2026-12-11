@@ -115,95 +115,26 @@ public final class PulseEqualizerDialog {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
-        LinearLayout reverbRow = new LinearLayout(activity);
-        reverbRow.setOrientation(LinearLayout.HORIZONTAL);
-        reverbRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView reverbLabel = new TextView(activity);
-        reverbLabel.setText("VISSZHANG");
-        reverbLabel.setTextColor(Color.WHITE);
-        reverbLabel.setTextSize(12f);
-        Switch reverbSwitch = new Switch(activity);
-        reverbSwitch.setChecked(PulseSettings.nativeReverbEnabled.getValue());
-        reverbRow.addView(reverbLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        reverbRow.addView(reverbSwitch);
-        content.addView(reverbRow);
-
-        LinearLayout reverbMixRow = new LinearLayout(activity);
-        reverbMixRow.setOrientation(LinearLayout.HORIZONTAL);
-        reverbMixRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView reverbMixLabel = new TextView(activity);
-        reverbMixLabel.setText("VISSZHANG ARÁNYA");
-        reverbMixLabel.setTextColor(Color.WHITE);
-        reverbMixLabel.setTextSize(12f);
-        SeekBar reverbMixSlider = new SeekBar(activity);
-        reverbMixSlider.setMax(40);
-        reverbMixSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFB58CFF));
-        reverbMixSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFB58CFF));
-        reverbMixSlider.setProgress(Math.round(PulseSettings.nativeReverbMix.getValue().floatValue()));
-        TextView reverbMixValue = new TextView(activity);
-        reverbMixValue.setTextColor(0xFFB58CFF);
-        reverbMixValue.setTextSize(12f);
-        reverbMixValue.setMinWidth(dp(activity, 48));
-        reverbMixValue.setGravity(Gravity.END);
-        reverbMixRow.addView(reverbMixLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
-        reverbMixRow.addView(reverbMixSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        reverbMixRow.addView(reverbMixValue);
-        addSliderRow(content, reverbMixRow, activity);
-        reverbSwitch.setOnCheckedChangeListener((button, checked) ->
-            PulseSettings.nativeReverbEnabled.setValue(checked));
-        reverbMixSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                PulseSettings.nativeReverbMix.setValue((double) progress);
-                reverbMixValue.setText(progress + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
         widthValue.setText(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()) + "%");
-        reverbMixValue.setText(Math.round(PulseSettings.nativeReverbMix.getValue().floatValue()) + "%");
 
-        LinearLayout reverbRoomRow = new LinearLayout(activity);
-        reverbRoomRow.setOrientation(LinearLayout.HORIZONTAL);
-        reverbRoomRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView reverbRoomLabel = new TextView(activity);
-        reverbRoomLabel.setText("TÉRMÉRET");
-        reverbRoomLabel.setTextColor(Color.WHITE);
-        reverbRoomLabel.setTextSize(12f);
-        SeekBar reverbRoomSlider = new SeekBar(activity);
-        reverbRoomSlider.setMax(90);
-        reverbRoomSlider.setProgress(Math.round(PulseSettings.nativeReverbRoom.getValue().floatValue()) - 10);
-        reverbRoomSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF7C9CFF));
-        reverbRoomSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFF7C9CFF));
-        TextView reverbRoomValue = new TextView(activity);
-        reverbRoomValue.setTextColor(0xFF7C9CFF);
-        reverbRoomValue.setTextSize(12f);
-        reverbRoomValue.setMinWidth(dp(activity, 48));
-        reverbRoomValue.setGravity(Gravity.END);
-        reverbRoomRow.addView(reverbRoomLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
-        reverbRoomRow.addView(reverbRoomSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        reverbRoomRow.addView(reverbRoomValue);
-        addSliderRow(content, reverbRoomRow, activity);
-        reverbRoomValue.setText(Math.round(PulseSettings.nativeReverbRoom.getValue().floatValue()) + "%");
-        reverbRoomSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                int value = progress + 10;
-                PulseSettings.nativeReverbRoom.setValue((double) value);
-                reverbRoomValue.setText(value + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
+        TextView diagnosticsView = new TextView(activity);
+        diagnosticsView.setTextColor(0xFFB8C0CC);
+        diagnosticsView.setTextSize(10f);
+        diagnosticsView.setTextIsSelectable(true);
+        diagnosticsView.setPadding(dp(activity, 4), dp(activity, 8), dp(activity, 4), dp(activity, 8));
+        diagnosticsView.setText(PulseNativeDiagnostics.snapshot());
+        content.addView(diagnosticsView);
+        Button refreshDiagnostics = new Button(activity);
+        refreshDiagnostics.setText("Diagnosztika frissítése");
+        refreshDiagnostics.setOnClickListener(view ->
+            diagnosticsView.setText(PulseNativeDiagnostics.snapshot()));
+        content.addView(refreshDiagnostics);
 
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
             engineStatus.setText(nativeMode ? "PULSE NATÍV DSP" : "ANDROID HANG");
             subBassRow.setVisibility(View.VISIBLE);
             widthRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
-            reverbRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
-            reverbMixRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
-            reverbRoomRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             subBassLabel.setText("MÉLYHANG");
             float subValue = nativeMode
                 ? PulseSettings.subBassDb.getValue().floatValue()
