@@ -203,7 +203,7 @@ private val audioSinkBuilderReadyPoint = audioSinkBuilderMethod.point {
         params("Ldul;")
         returns("V")
     }
-}.captureArgumentAs("audioSinkBuilder", 1)
+}.captureArgumentAs("audioSinkBuilder", 0)
 
 /** RVX records the live player flyout through these two extension entry points. */
 private val pulseDialogFlyoutFingerprint = method("YT PULSE RVX dialog flyout") {
