@@ -162,7 +162,6 @@ jobs:
             --trust "$RVX_PUBLIC_KEY" \
             --trust "$YT_PULSE_PUBLIC_KEY" \
             --preset recommended \
-            --disable "rvx-patches/app.morphe.patches.youtube.layout.playlistautoplay.disablePlaylistAutoplayPatch" \
             --abi arm64-v8a \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.gmsCoreVendorGroupId=app.revanced" \
             --option "rvx-patches/app.morphe.patches.youtube.utils.gms.gmsCoreSupportPatch.checkGmsCore=true" \
