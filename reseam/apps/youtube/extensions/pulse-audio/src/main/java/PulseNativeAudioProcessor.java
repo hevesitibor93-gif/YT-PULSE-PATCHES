@@ -91,11 +91,13 @@ public final class PulseNativeAudioProcessor extends ded {
 
         if (!nativeActive) {
             wasNativeActive = false;
+            PulseNativeDiagnostics.pcmPassthrough();
             outputBuffer.put(input);
             outputBuffer.flip();
             return;
         }
 
+        boolean processedSuccessfully = false;
         try {
             PulseNativeAudioProcessor.ensureNativeProfileInitialized();
             updateFilters();
@@ -162,14 +164,16 @@ public final class PulseNativeAudioProcessor extends ded {
             }
 
             while (input.hasRemaining()) outputBuffer.put(input.get());
+            processedSuccessfully = true;
         } catch (Throwable error) {
-            PulseNativeDiagnostics.error(error.toString());
+            PulseNativeDiagnostics.pcmFailed(error.toString());
             Log.e(TAG, "DSP processing failed; passing audio through", error);
             outputBuffer.clear();
             outputBuffer.put(original);
             input.position(input.limit());
         }
         outputBuffer.flip();
+        if (processedSuccessfully) PulseNativeDiagnostics.pcmProcessed();
     }
 
     /** BaseAudioProcessor hook called after Media3 flushes a new format into service. */
