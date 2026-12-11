@@ -218,8 +218,12 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
         section(
             PulseStrings.pulseEngine,
             PulseSettings.engineEnabled,
+            PulseSettings.nativeEngineEnabled,
             PulseSettings.outputGainDb,
             PulseSettings.bassGainDb,
+            PulseSettings.androidSubBassLevel,
+            PulseSettings.subBassDb,
+            PulseSettings.nativeHarmonicEnhancement,
         ),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
         section(PulseStrings.smartRecommendations, PulseSettings.smartRecommendationsEnabled),
