@@ -127,6 +127,18 @@ jobs:
           echo "Preference-related smali diagnostics:"
           find output/source-player-smali -maxdepth 1 -type f -iname '*Preference*' -printf '%f\\n' | sort
           find output/source-layout-inspection -type f -maxdepth 1 -print
+          # Capture the exact 21.45.90 Media3 audio processor chain and AudioTrack call sites.
+          mkdir -p output/source-audio-smali
+          AUDIO_ROOT="$RUNNER_TEMP/youtube-decoded"
+          grep -R -n -E 'ExoPlayer:AudioTrackReleaseThread|AudioTrack;->getAudioSessionId|AudioTrack;-><init>|DefaultAudioSink|BaseAudioProcessor|AudioProcessor|AudioSink|AudioTrackPositionTracker' "$AUDIO_ROOT"/smali* > output/source-audio-smali/audio-call-sites.txt || true
+          grep -R -l -E 'ExoPlayer:AudioTrackReleaseThread|AudioTrack;->getAudioSessionId|AudioTrack;-><init>|DefaultAudioSink|BaseAudioProcessor|AudioProcessor|AudioSink|AudioTrackPositionTracker' "$AUDIO_ROOT"/smali* > "$RUNNER_TEMP/audio-smali-files.txt" || true
+          while IFS= read -r file; do
+            test -n "$file" || continue
+            rel="${file#"$AUDIO_ROOT/"}"
+            dest="$(printf '%s' "$rel" | tr '/' '_')"
+            cp "$file" "output/source-audio-smali/$dest"
+          done < "$RUNNER_TEMP/audio-smali-files.txt"
+          echo "Captured audio-related source smali files: $(find output/source-audio-smali -type f | wc -l)"
           find output/source-player-smali -type f -maxdepth 1 -print
       - name: Upload source player diagnostics
         uses: actions/upload-artifact@v4
@@ -136,6 +148,7 @@ jobs:
             output/source-layout-inspection/
             output/source-player-smali/
             output/source-settings-xml/
+            output/source-audio-smali/
           if-no-files-found: warn
           retention-days: 7
 
