@@ -258,6 +258,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
             )
         }
 
+        log.info("PULSE native PCM processor hooked to YouTube 21.45.90 dul.a() AudioSink builder.")
         audioTrackSessionIdPoint.captureAs("audioSessionId").after {
             call(PulseAudioSession.onAudioSessionId, capture("audioSessionId"))
         }
