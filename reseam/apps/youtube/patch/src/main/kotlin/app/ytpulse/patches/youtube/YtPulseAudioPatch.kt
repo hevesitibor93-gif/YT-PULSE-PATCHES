@@ -1,6 +1,7 @@
 package app.ytpulse.patches.youtube
 
 import app.morphe.patches.youtube.utils.settings.settingsPatch
+import app.morphe.patches.youtube.general.downloads.downloadActionsPatch
 import app.reseam.patch.*
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.patch
@@ -183,7 +184,8 @@ private val pulsePopupFlyoutFingerprint = method("YT PULSE RVX popup flyout") {
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
-    dependsOn(ytPulseSettingsHost)
+    // Ensures RVX ships FlyoutUtils, whose lifecycle and menu API are used below.
+    dependsOn(ytPulseSettingsHost, downloadActionsPatch)
     settings(
         ytPulseSettingsHost,
         section(
@@ -237,8 +239,7 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 "()V",
             )
         }
-
-
+        log.info("PULSE hooked RVX Dialog and PopupWindow flyout lifecycle entry points.")
     }
 }
 
