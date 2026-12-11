@@ -29,14 +29,6 @@ public final class PulseNativeAudioProcessor implements bnq {
 
     private final float[] currentEq = new float[10];
     private float currentSubBass;
-    private float[][] reverbDelayA = new float[0][];
-    private float[][] reverbDelayB = new float[0][];
-    private float[][] reverbDelayC = new float[0][];
-    private float[][] reverbDelayD = new float[0][];
-    private int[] reverbIndexA = new int[0];
-    private int[] reverbIndexB = new int[0];
-    private int[] reverbIndexC = new int[0];
-    private int[] reverbIndexD = new int[0];
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
     private boolean inputEnded;
@@ -133,12 +125,6 @@ public final class PulseNativeAudioProcessor implements bnq {
             int sampleIndex = 0;
             final float stereoWidth = Math.max(0.0f, Math.min(2.0f,
                 PulseSettings.nativeStereoWidth.getValue().floatValue() / 100.0f));
-            final boolean reverbOn = PulseSettings.nativeReverbEnabled.getValue();
-            final float reverbMix = Math.max(0.0f, Math.min(0.40f,
-                PulseSettings.nativeReverbMix.getValue().floatValue() / 100.0f));
-            final float reverbRoom = Math.max(0.10f, Math.min(1.0f,
-                PulseSettings.nativeReverbRoom.getValue().floatValue() / 100.0f));
-            final float reverbFeedback = 0.35f + reverbRoom * 0.38f;
             for (int frame = 0; frame < frames; frame++) {
                 for (int channel = 0; channel < channelCount; channel++) {
                     float sample = encoding == 2
@@ -164,26 +150,7 @@ public final class PulseNativeAudioProcessor implements bnq {
                     processedSamples[sampleIndex - 2] = left;
                     processedSamples[sampleIndex - 1] = right;
                 }
-                if (reverbOn) {
-                    for (int channel = 0; channel < channelCount; channel++) {
-                        int index = sampleIndex - channelCount + channel;
-                        float dry = processedSamples[index];
-                        float a = reverbDelayA[channel][reverbIndexA[channel]];
-                        float b = reverbDelayB[channel][reverbIndexB[channel]];
-                        float c = reverbDelayC[channel][reverbIndexC[channel]];
-                        float d = reverbDelayD[channel][reverbIndexD[channel]];
-                        reverbDelayA[channel][reverbIndexA[channel]] = dry + a * reverbFeedback;
-                        reverbDelayB[channel][reverbIndexB[channel]] = dry + b * (reverbFeedback * 0.97f);
-                        reverbDelayC[channel][reverbIndexC[channel]] = dry + c * (reverbFeedback * 0.93f);
-                        reverbDelayD[channel][reverbIndexD[channel]] = dry + d * (reverbFeedback * 0.89f);
-                        reverbIndexA[channel] = (reverbIndexA[channel] + 1) % reverbDelayA[channel].length;
-                        reverbIndexB[channel] = (reverbIndexB[channel] + 1) % reverbDelayB[channel].length;
-                        reverbIndexC[channel] = (reverbIndexC[channel] + 1) % reverbDelayC[channel].length;
-                        reverbIndexD[channel] = (reverbIndexD[channel] + 1) % reverbDelayD[channel].length;
-                        processedSamples[index] = dry * (1.0f - reverbMix)
-                            + (a + b + c + d) * (0.125f * reverbMix);
-                    }
-                }
+
             }
 
             float outputGainDb = Math.max(-12.0f, Math.min(12.0f,
@@ -222,23 +189,11 @@ public final class PulseNativeAudioProcessor implements bnq {
         encoding = pendingEncoding;
         eqFilters = new Biquad[channelCount > 0 ? channelCount : 0][10];
         subFilters = new Biquad[channelCount > 0 ? channelCount : 0];
-        reverbDelayA = new float[channelCount > 0 ? channelCount : 0][];
-        reverbDelayB = new float[channelCount > 0 ? channelCount : 0][];
-        reverbDelayC = new float[channelCount > 0 ? channelCount : 0][];
-        reverbDelayD = new float[channelCount > 0 ? channelCount : 0][];
-        reverbIndexA = new int[channelCount > 0 ? channelCount : 0];
-        reverbIndexB = new int[channelCount > 0 ? channelCount : 0];
-        reverbIndexC = new int[channelCount > 0 ? channelCount : 0];
-        reverbIndexD = new int[channelCount > 0 ? channelCount : 0];
         for (int channel = 0; channel < channelCount; channel++) {
             for (int band = 0; band < 10; band++) {
                 eqFilters[channel][band] = new Biquad();
             }
             subFilters[channel] = new Biquad();
-            reverbDelayA[channel] = new float[Math.max(1, sampleRate * 29 / 1000)];
-            reverbDelayB[channel] = new float[Math.max(1, sampleRate * 37 / 1000)];
-            reverbDelayC[channel] = new float[Math.max(1, sampleRate * 41 / 1000)];
-            reverbDelayD[channel] = new float[Math.max(1, sampleRate * 43 / 1000)];
         }
         resetFilterState();
         wasNativeActive = false;
@@ -249,6 +204,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     public ByteBuffer c() {
         ByteBuffer result = outputBuffer;
         outputBuffer = EMPTY_BUFFER;
+        PulseNativeDiagnostics.outputBufferTaken(result.remaining());
         return result;
     }
 
@@ -277,6 +233,7 @@ public final class PulseNativeAudioProcessor implements bnq {
     @Override
     public void g() {
         inputEnded = true;
+        PulseNativeDiagnostics.endOfStream();
     }
 
     /** AudioProcessor.isActive. */
@@ -289,7 +246,9 @@ public final class PulseNativeAudioProcessor implements bnq {
     /** AudioProcessor.isEnded: wait until the final queued PCM buffer is consumed. */
     @Override
     public boolean i() {
-        return inputEnded && !outputBuffer.hasRemaining();
+        boolean ended = inputEnded && !outputBuffer.hasRemaining();
+        PulseNativeDiagnostics.endedCheck(ended);
+        return ended;
     }
 
 
@@ -340,14 +299,6 @@ public final class PulseNativeAudioProcessor implements bnq {
         encoding = 0;
         eqFilters = new Biquad[0][];
         subFilters = new Biquad[0];
-        reverbDelayA = new float[0][];
-        reverbDelayB = new float[0][];
-        reverbDelayC = new float[0][];
-        reverbDelayD = new float[0][];
-        reverbIndexA = new int[0];
-        reverbIndexB = new int[0];
-        reverbIndexC = new int[0];
-        reverbIndexD = new int[0];
         wasNativeActive = false;
     }
 
@@ -356,16 +307,7 @@ public final class PulseNativeAudioProcessor implements bnq {
             for (Biquad filter : channel) filter.reset();
         }
         for (Biquad filter : subFilters) filter.reset();
-        for (int channel = 0; channel < reverbDelayA.length; channel++) {
-            java.util.Arrays.fill(reverbDelayA[channel], 0f);
-            java.util.Arrays.fill(reverbDelayB[channel], 0f);
-            java.util.Arrays.fill(reverbDelayC[channel], 0f);
-            java.util.Arrays.fill(reverbDelayD[channel], 0f);
-            reverbIndexA[channel] = 0;
-            reverbIndexB[channel] = 0;
-            reverbIndexC[channel] = 0;
-            reverbIndexD[channel] = 0;
-        }
+
     }
 
     private static float softClipOutput(float value) {
