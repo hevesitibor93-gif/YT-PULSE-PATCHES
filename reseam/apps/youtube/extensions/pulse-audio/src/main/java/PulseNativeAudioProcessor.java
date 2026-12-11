@@ -47,6 +47,12 @@ public final class PulseNativeAudioProcessor implements bnq {
     private static volatile boolean loggedPcm;
     private static final String TAG = "YTPULSE_NATIVE";
 
+    /** AudioProcessor duration mapping: PULSE preserves the PCM sample count. */
+    @Override
+    public long a(long durationUs) {
+        return durationUs;
+    }
+
     /** AudioProcessor.configure: configure immediately, as required by the direct bnq contract. */
     @Override
     public bno b(bno format) {
