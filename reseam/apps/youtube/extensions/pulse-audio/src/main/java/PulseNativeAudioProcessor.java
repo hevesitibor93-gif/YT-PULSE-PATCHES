@@ -30,8 +30,12 @@ public final class PulseNativeAudioProcessor extends bnr {
     private float currentSubBass;
     private float[][] reverbDelayA = new float[0][];
     private float[][] reverbDelayB = new float[0][];
+    private float[][] reverbDelayC = new float[0][];
+    private float[][] reverbDelayD = new float[0][];
     private int[] reverbIndexA = new int[0];
     private int[] reverbIndexB = new int[0];
+    private int[] reverbIndexC = new int[0];
+    private int[] reverbIndexD = new int[0];
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
     // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
@@ -156,11 +160,18 @@ public final class PulseNativeAudioProcessor extends bnr {
                         float dry = processedSamples[index];
                         float a = reverbDelayA[channel][reverbIndexA[channel]];
                         float b = reverbDelayB[channel][reverbIndexB[channel]];
+                        float c = reverbDelayC[channel][reverbIndexC[channel]];
+                        float d = reverbDelayD[channel][reverbIndexD[channel]];
                         reverbDelayA[channel][reverbIndexA[channel]] = dry + a * reverbFeedback;
-                        reverbDelayB[channel][reverbIndexB[channel]] = dry + b * (reverbFeedback * 0.91f);
+                        reverbDelayB[channel][reverbIndexB[channel]] = dry + b * (reverbFeedback * 0.97f);
+                        reverbDelayC[channel][reverbIndexC[channel]] = dry + c * (reverbFeedback * 0.93f);
+                        reverbDelayD[channel][reverbIndexD[channel]] = dry + d * (reverbFeedback * 0.89f);
                         reverbIndexA[channel] = (reverbIndexA[channel] + 1) % reverbDelayA[channel].length;
                         reverbIndexB[channel] = (reverbIndexB[channel] + 1) % reverbDelayB[channel].length;
-                        processedSamples[index] = dry * (1.0f - reverbMix) + (a + b) * (0.25f * reverbMix);
+                        reverbIndexC[channel] = (reverbIndexC[channel] + 1) % reverbDelayC[channel].length;
+                        reverbIndexD[channel] = (reverbIndexD[channel] + 1) % reverbDelayD[channel].length;
+                        processedSamples[index] = dry * (1.0f - reverbMix)
+                            + (a + b + c + d) * (0.125f * reverbMix);
                     }
                 }
                 for (int channel = 0; channel < channelCount; channel++) {
@@ -213,15 +224,21 @@ public final class PulseNativeAudioProcessor extends bnr {
         subFilters = new Biquad[channelCount > 0 ? channelCount : 0];
         reverbDelayA = new float[channelCount > 0 ? channelCount : 0][];
         reverbDelayB = new float[channelCount > 0 ? channelCount : 0][];
+        reverbDelayC = new float[channelCount > 0 ? channelCount : 0][];
+        reverbDelayD = new float[channelCount > 0 ? channelCount : 0][];
         reverbIndexA = new int[channelCount > 0 ? channelCount : 0];
         reverbIndexB = new int[channelCount > 0 ? channelCount : 0];
+        reverbIndexC = new int[channelCount > 0 ? channelCount : 0];
+        reverbIndexD = new int[channelCount > 0 ? channelCount : 0];
         for (int channel = 0; channel < channelCount; channel++) {
             for (int band = 0; band < 10; band++) {
                 eqFilters[channel][band] = new Biquad();
             }
             subFilters[channel] = new Biquad();
             reverbDelayA[channel] = new float[Math.max(1, sampleRate * 29 / 1000)];
-            reverbDelayB[channel] = new float[Math.max(1, sampleRate * 41 / 1000)];
+            reverbDelayB[channel] = new float[Math.max(1, sampleRate * 37 / 1000)];
+            reverbDelayC[channel] = new float[Math.max(1, sampleRate * 41 / 1000)];
+            reverbDelayD[channel] = new float[Math.max(1, sampleRate * 43 / 1000)];
         }
         resetFilterState();
         wasNativeActive = false;
@@ -302,8 +319,12 @@ public final class PulseNativeAudioProcessor extends bnr {
         subFilters = new Biquad[0];
         reverbDelayA = new float[0][];
         reverbDelayB = new float[0][];
+        reverbDelayC = new float[0][];
+        reverbDelayD = new float[0][];
         reverbIndexA = new int[0];
         reverbIndexB = new int[0];
+        reverbIndexC = new int[0];
+        reverbIndexD = new int[0];
         wasNativeActive = false;
     }
 
@@ -315,8 +336,12 @@ public final class PulseNativeAudioProcessor extends bnr {
         for (int channel = 0; channel < reverbDelayA.length; channel++) {
             java.util.Arrays.fill(reverbDelayA[channel], 0f);
             java.util.Arrays.fill(reverbDelayB[channel], 0f);
+            java.util.Arrays.fill(reverbDelayC[channel], 0f);
+            java.util.Arrays.fill(reverbDelayD[channel], 0f);
             reverbIndexA[channel] = 0;
             reverbIndexB[channel] = 0;
+            reverbIndexC[channel] = 0;
+            reverbIndexD[channel] = 0;
         }
     }
 
