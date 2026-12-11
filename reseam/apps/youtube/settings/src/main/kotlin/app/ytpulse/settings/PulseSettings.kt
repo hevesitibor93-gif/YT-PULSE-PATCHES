@@ -18,19 +18,6 @@ object PulseSettings : SettingsGroup(PulseStrings) {
         slider = Slider(0.0, 200.0, 1.0, "%", dialog = false),
         takesEffect = TakesEffect.IMMEDIATELY,
     )
-    val nativeReverbEnabled by toggle(default = false, key = "native_reverb_enabled", takesEffect = TakesEffect.IMMEDIATELY)
-    val nativeReverbMix by number(
-        default = 18.0,
-        key = "native_reverb_mix",
-        slider = Slider(0.0, 40.0, 1.0, "%", dialog = false),
-        takesEffect = TakesEffect.IMMEDIATELY,
-    )
-    val nativeReverbRoom by number(
-        default = 45.0,
-        key = "native_reverb_room",
-        slider = Slider(10.0, 100.0, 1.0, "%", dialog = false),
-        takesEffect = TakesEffect.IMMEDIATELY,
-    )
     val subBassDb by number(
         default = 0.0,
         key = "sub_bass_db",
