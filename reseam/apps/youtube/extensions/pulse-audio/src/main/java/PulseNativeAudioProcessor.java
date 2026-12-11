@@ -26,10 +26,12 @@ public final class PulseNativeAudioProcessor extends bnr {
     private int encoding;
     private Biquad[][] eqFilters = new Biquad[0][];
     private Biquad[] subFilters = new Biquad[0];
-    private Biquad[] harmonicFilters = new Biquad[0];
     private final float[] currentEq = new float[10];
     private float currentSubBass;
-    private float currentHarmonicEnhancement = 0.25f;
+    private float[][] reverbDelayA = new float[0][];
+    private float[][] reverbDelayB = new float[0][];
+    private int[] reverbIndexA = new int[0];
+    private int[] reverbIndexB = new int[0];
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
     // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
@@ -126,14 +128,44 @@ public final class PulseNativeAudioProcessor extends bnr {
                         processed = eqFilters[channel][band].process(processed);
                     }
 
-                    float boostedBass = subFilters[channel].process(processed);
-                    processed = boostedBass;
-                    float highBand = harmonicFilters[channel].process(processed);
-                    float shapedHighBand = (float) Math.tanh(highBand * 1.8f) / 1.8f;
-                    processed += (shapedHighBand - highBand) * currentHarmonicEnhancement * 0.45f;
-
+                    processed = subFilters[channel].process(processed);
                     processedSamples[sampleIndex++] = processed;
-                    peak = Math.max(peak, Math.abs(processed));
+                }
+                // Mid/side stereo width. Mono and multichannel streams remain untouched.
+                if (channelCount == 2) {
+                    float left = processedSamples[sampleIndex - 2];
+                    float right = processedSamples[sampleIndex - 1];
+                    float mid = (left + right) * 0.5f;
+                    float side = (left - right) * 0.5f;
+                    float width = Math.max(0.0f, Math.min(2.0f,
+                        PulseSettings.nativeStereoWidth.getValue().floatValue() / 100.0f));
+                    left = mid + side * width;
+                    right = mid - side * width;
+                    processedSamples[sampleIndex - 2] = left;
+                    processedSamples[sampleIndex - 1] = right;
+                }
+                boolean reverbOn = PulseSettings.nativeReverbEnabled.getValue();
+                if (reverbOn) {
+                    float mix = Math.max(0.0f, Math.min(0.40f,
+                        PulseSettings.nativeReverbMix.getValue().floatValue() / 100.0f));
+                    float room = Math.max(0.10f, Math.min(1.0f,
+                        PulseSettings.nativeReverbRoom.getValue().floatValue() / 100.0f));
+                    float feedback = 0.35f + room * 0.38f;
+                    for (int channel = 0; channel < channelCount; channel++) {
+                        int index = sampleIndex - channelCount + channel;
+                        float dry = processedSamples[index];
+                        float a = reverbDelayA[channel][reverbIndexA[channel]];
+                        float b = reverbDelayB[channel][reverbIndexB[channel]];
+                        reverbDelayA[channel][reverbIndexA[channel]] = dry + a * feedback;
+                        reverbDelayB[channel][reverbIndexB[channel]] = dry + b * (feedback * 0.91f);
+                        reverbIndexA[channel] = (reverbIndexA[channel] + 1) % reverbDelayA[channel].length;
+                        reverbIndexB[channel] = (reverbIndexB[channel] + 1) % reverbDelayB[channel].length;
+                        processedSamples[index] = dry * (1.0f - mix) + (a + b) * (0.25f * mix);
+                    }
+                }
+                for (int channel = 0; channel < channelCount; channel++) {
+                    peak = Math.max(peak, Math.abs(processedSamples[sampleIndex - channelCount + channel]));
+                }
                 }
             }
 
@@ -180,13 +212,17 @@ public final class PulseNativeAudioProcessor extends bnr {
         encoding = pendingEncoding;
         eqFilters = new Biquad[channelCount > 0 ? channelCount : 0][10];
         subFilters = new Biquad[channelCount > 0 ? channelCount : 0];
-        harmonicFilters = new Biquad[channelCount > 0 ? channelCount : 0];
+        reverbDelayA = new float[channelCount > 0 ? channelCount : 0][];
+        reverbDelayB = new float[channelCount > 0 ? channelCount : 0][];
+        reverbIndexA = new int[channelCount > 0 ? channelCount : 0];
+        reverbIndexB = new int[channelCount > 0 ? channelCount : 0];
         for (int channel = 0; channel < channelCount; channel++) {
             for (int band = 0; band < 10; band++) {
                 eqFilters[channel][band] = new Biquad();
             }
             subFilters[channel] = new Biquad();
-            harmonicFilters[channel] = new Biquad();
+            reverbDelayA[channel] = new float[Math.max(1, sampleRate * 29 / 1000)];
+            reverbDelayB[channel] = new float[Math.max(1, sampleRate * 41 / 1000)];
         }
         resetFilterState();
         wasNativeActive = false;
@@ -201,7 +237,6 @@ public final class PulseNativeAudioProcessor extends bnr {
         clearFormat();
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
-        currentHarmonicEnhancement = 0.25f;
         currentOutputGain = 1.0f;
         wasNativeActive = false;
         loggedPcm = false;
@@ -225,10 +260,6 @@ public final class PulseNativeAudioProcessor extends bnr {
 
     private void updateFilters() {
         float[] targets = readNativeEq();
-        float harmonicLevel = Math.max(0f, Math.min(100f,
-            PulseSettings.nativeHarmonicEnhancement.getValue().floatValue())) / 100f;
-        // A perceptual curve makes the lower half of the slider meaningfully responsive.
-        float targetHarmonic = (float) Math.sqrt(harmonicLevel);
         float targetSub = Math.max(0f, Math.min(24f,
             PulseSettings.subBassDb.getValue().floatValue()));
 
@@ -236,7 +267,6 @@ public final class PulseNativeAudioProcessor extends bnr {
             currentEq[band] += (targets[band] - currentEq[band]) * EQ_SMOOTHING;
         }
         currentSubBass += (targetSub - currentSubBass) * EQ_SMOOTHING;
-        currentHarmonicEnhancement += (targetHarmonic - currentHarmonicEnhancement) * EQ_SMOOTHING;
 
         for (int channel = 0; channel < channelCount; channel++) {
             for (int band = 0; band < 10; band++) {
@@ -247,7 +277,6 @@ public final class PulseNativeAudioProcessor extends bnr {
             subFilters[channel].setLowShelf(
                 sampleRate, SUB_BASS_FREQUENCY, currentSubBass
             );
-            harmonicFilters[channel].setHighPass(sampleRate, 3200f, 0.707f);
         }
     }
 
@@ -272,7 +301,6 @@ public final class PulseNativeAudioProcessor extends bnr {
         encoding = 0;
         eqFilters = new Biquad[0][];
         subFilters = new Biquad[0];
-        harmonicFilters = new Biquad[0];
         wasNativeActive = false;
     }
 
@@ -281,7 +309,6 @@ public final class PulseNativeAudioProcessor extends bnr {
             for (Biquad filter : channel) filter.reset();
         }
         for (Biquad filter : subFilters) filter.reset();
-        for (Biquad filter : harmonicFilters) filter.reset();
     }
 
     private static float softClipOutput(float value) {
