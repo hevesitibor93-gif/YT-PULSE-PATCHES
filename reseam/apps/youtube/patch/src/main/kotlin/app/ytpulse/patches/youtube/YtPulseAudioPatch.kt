@@ -74,7 +74,16 @@ val ytPulseSettingsHost = settingsHost("youtube") {
     dependsOn(settingsPatch)
     brand(pulseRvxBrand)
     layout(
-        section(PulseStrings.pulseEngine, PulseSettings.engineEnabled, PulseSettings.outputGainDb, PulseSettings.bassGainDb),
+        section(
+            PulseStrings.pulseEngine,
+            PulseSettings.engineEnabled,
+            PulseSettings.nativeEngineEnabled,
+            PulseSettings.outputGainDb,
+            PulseSettings.bassGainDb,
+            PulseSettings.androidSubBassLevel,
+            PulseSettings.subBassDb,
+            PulseSettings.nativeHarmonicEnhancement,
+        ),
         section(PulseStrings.equalizer, PulseSettings.equalizerControl),
         section(PulseStrings.smartRecommendations, PulseSettings.smartRecommendationsEnabled),
         stored(PulseSettings.eq31),
@@ -87,6 +96,18 @@ val ytPulseSettingsHost = settingsHost("youtube") {
         stored(PulseSettings.eq4k),
         stored(PulseSettings.eq8k),
         stored(PulseSettings.eq16k),
+        stored(PulseSettings.nativeProfileInitialized),
+        stored(PulseSettings.nativeTrebleTuneApplied),
+        stored(PulseSettings.nativeEq31),
+        stored(PulseSettings.nativeEq63),
+        stored(PulseSettings.nativeEq125),
+        stored(PulseSettings.nativeEq250),
+        stored(PulseSettings.nativeEq500),
+        stored(PulseSettings.nativeEq1k),
+        stored(PulseSettings.nativeEq2k),
+        stored(PulseSettings.nativeEq4k),
+        stored(PulseSettings.nativeEq8k),
+        stored(PulseSettings.nativeEq16k),
     )
     install {
         resources.addString("yt_pulse_control_center_title", "PULSE Control Center")
@@ -165,6 +186,12 @@ private val audioTrackSessionIdPoint = audioTrackSessionIdMethod.point {
     then { opcode(Opcode.MOVE_RESULT) }
 }
 
+/** YouTube 21.45.90 Media3 AudioSink.Builder; its f field holds the dun processor chain. */
+private val audioSinkBuilderMethod = klass("Ldul;").method("a") {
+    params()
+    returns("Ldur;")
+}
+
 /** RVX records the live player flyout through these two extension entry points. */
 private val pulseDialogFlyoutFingerprint = method("YT PULSE RVX dialog flyout") {
     inClass(klass("app.morphe.extension.youtube.patches.utils.FlyoutUtils"))
@@ -180,7 +207,7 @@ private val pulsePopupFlyoutFingerprint = method("YT PULSE RVX popup flyout") {
     returns("V")
 }
 
-/** Connects the PULSE audio-effects engine and native player settings flyout. */
+/** Connects the PULSE native PCM DSP, Android effects fallback and player flyout. */
 val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
     description(YoutubePatchStrings.ytPulseAudioEngineDescription)
     compatibleWith(ORIGINAL_PACKAGE)
@@ -215,6 +242,15 @@ val ytPulseAudioPatch = patch(YoutubePatchStrings.ytPulseAudioEngine) {
                 "show",
                 "(Landroid/app/Activity;)V",
                 activity,
+            )
+        }
+
+        audioSinkBuilderMethod.before {
+            callStatic(
+                "PulseNativeAudioProcessorFactory",
+                "configure",
+                "(Ljava/lang/Object;)V",
+                thisObject,
             )
         }
 
