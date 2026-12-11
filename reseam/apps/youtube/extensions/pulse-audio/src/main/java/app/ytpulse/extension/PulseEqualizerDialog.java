@@ -174,6 +174,18 @@ public final class PulseEqualizerDialog {
         actions.addView(reset);
         content.addView(actions);
 
+        Button diagnostics = new Button(activity);
+        diagnostics.setText("DSP állapot ellenőrzése");
+        diagnostics.setOnClickListener(view -> new AlertDialog.Builder(activity)
+            .setTitle("PULSE DSP diagnosztika")
+            .setMessage(PulseNativeDiagnostics.snapshot())
+            .setPositiveButton("Bezárás", null)
+            .show());
+        content.addView(diagnostics, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+
         AlertDialog dialog = new AlertDialog.Builder(activity)
             .setTitle("PULSE 10 sávos hangszínszabályzó")
             .setView(content)
