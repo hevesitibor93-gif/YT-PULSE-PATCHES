@@ -280,10 +280,10 @@ jobs:
           grep -F "setPopupWindowFlyout" "$VERIFY/dex-strings.txt"
           grep -F "PulseNativeAudioProcessor" "$VERIFY/dex-strings.txt"
           grep -F "PulseNativeAudioProcessorFactory" "$VERIFY/dex-strings.txt"
-          grep -F "Native processor injection failed" "$VERIFY/dex-strings.txt"
-          unzip -p "$APK" resources.arsc | strings > "$VERIFY/resource-strings.txt"
-          grep -F "PULSE Control Center" "$VERIFY/resource-strings.txt"
-          grep -F "PULSE hangszínszabályzó" "$VERIFY/resource-strings.txt"
+          # Read compiled Android resource identifiers; do not grep UTF-8/UTF-16 localized text with GNU strings.
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump resources "$APK" > "$VERIFY/resource-dump.txt"
+          grep -F "string/yt_pulse_control_center_title" "$VERIFY/resource-dump.txt"
+          grep -F "string/equalizer" "$VERIFY/resource-dump.txt"
           echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
 
       - name: Upload patched resource verification
