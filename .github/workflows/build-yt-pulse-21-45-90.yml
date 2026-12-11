@@ -268,7 +268,7 @@ jobs:
           test -s "$APK"
           grep -Fq "PULSE Control Center inserted as first PreferenceScreen entry" output/patch-apply.log
           grep -Fq "PULSE hooked RVX Dialog and PopupWindow flyout lifecycle entry points." output/patch-apply.log
-          grep -Fq "PULSE native PCM processor hooked to YouTube 21.45.90 dul.a() AudioSink builder." output/patch-apply.log
+          grep -Fq "PULSE native PCM processor injected after dul.f initialization, before dur(Ldul;) captures the chain." output/patch-apply.log
           : > "$VERIFY/dex-strings.txt"
           while IFS= read -r dex; do
             unzip -p "$APK" "$dex" | strings >> "$VERIFY/dex-strings.txt"
@@ -284,6 +284,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump resources "$APK" > "$VERIFY/resource-dump.txt"
           grep -F "string/yt_pulse_control_center_title" "$VERIFY/resource-dump.txt"
           grep -F "string/equalizer" "$VERIFY/resource-dump.txt"
+          grep -F "PULSE hangszínszabályzó" "$VERIFY/resource-dump.txt"
           echo "Verified: PULSE flyout lifecycle code and Control Center resources are packaged."
 
       - name: Upload patched resource verification
