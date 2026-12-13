@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff263f"/><stop offset=".48" stop-color="#e5009d"/><stop offset="1" stop-color="#7b35ff"/></linearGradient>
+ <linearGradient id="chrome" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#8f9aa8"/><stop offset=".42" stop-color="#fff"/><stop offset=".7" stop-color="#6b7280"/><stop offset="1" stop-color="#f8fafc"/></linearGradient>
+ <linearGradient id="play" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff1d31"/><stop offset=".55" stop-color="#bd00a7"/><stop offset="1" stop-color="#5a35ff"/></linearGradient>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#101018"/><stop offset=".5" stop-color="#020207"/><stop offset="1" stop-color="#11101a"/></linearGradient>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="190" fill="url(#bg)"/>
+<rect x="22" y="22" width="980" height="980" rx="174" fill="none" stroke="#33313d" stroke-width="5"/>
+<circle cx="512" cy="440" r="385" fill="none" stroke="url(#neon)" stroke-width="17" opacity=".25" filter="url(#soft)"/>
+<circle cx="512" cy="440" r="385" fill="none" stroke="url(#chrome)" stroke-width="9"/>
+<circle cx="512" cy="440" r="369" fill="none" stroke="url(#neon)" stroke-width="4" filter="url(#glow)"/>
+<!-- spectrum columns -->
+<g filter="url(#glow)" fill="#ff293f">
+ <rect x="72" y="330" width="34" height="42" rx="5"/><rect x="72" y="385" width="34" height="42" rx="5"/><rect x="72" y="440" width="34" height="42" rx="5"/><rect x="72" y="495" width="34" height="42" rx="5"/><rect x="72" y="550" width="34" height="42" rx="5"/>
+ <rect x="122" y="260" width="34" height="42" rx="5"/><rect x="122" y="315" width="34" height="42" rx="5"/><rect x="122" y="370" width="34" height="42" rx="5"/><rect x="122" y="425" width="34" height="42" rx="5"/><rect x="122" y="480" width="34" height="42" rx="5"/><rect x="122" y="535" width="34" height="42" rx="5"/>
+ <rect x="172" y="210" width="34" height="42" rx="5"/><rect x="172" y="265" width="34" height="42" rx="5"/><rect x="172" y="320" width="34" height="42" rx="5"/><rect x="172" y="375" width="34" height="42" rx="5"/><rect x="172" y="430" width="34" height="42" rx="5"/><rect x="172" y="485" width="34" height="42" rx="5"/><rect x="172" y="540" width="34" height="42" rx="5"/>
+ <rect x="222" y="280" width="34" height="42" rx="5"/><rect x="222" y="335" width="34" height="42" rx="5"/><rect x="222" y="390" width="34" height="42" rx="5"/><rect x="222" y="445" width="34" height="42" rx="5"/><rect x="222" y="500" width="34" height="42" rx="5"/>
+ <rect x="272" y="365" width="34" height="42" rx="5"/><rect x="272" y="420" width="34" height="42" rx="5"/><rect x="272" y="475" width="34" height="42" rx="5"/>
+</g>
+<g filter="url(#glow)" fill="#bb35ff">
+ <rect x="718" y="365" width="34" height="42" rx="5"/><rect x="718" y="420" width="34" height="42" rx="5"/><rect x="718" y="475" width="34" height="42" rx="5"/>
+ <rect x="768" y="280" width="34" height="42" rx="5"/><rect x="768" y="335" width="34" height="42" rx="5"/><rect x="768" y="390" width="34" height="42" rx="5"/><rect x="768" y="445" width="34" height="42" rx="5"/><rect x="768" y="500" width="34" height="42" rx="5"/>
+ <rect x="818" y="210" width="34" height="42" rx="5"/><rect x="818" y="265" width="34" height="42" rx="5"/><rect x="818" y="320" width="34" height="42" rx="5"/><rect x="818" y="375" width="34" height="42" rx="5"/><rect x="818" y="430" width="34" height="42" rx="5"/><rect x="818" y="485" width="34" height="42" rx="5"/><rect x="818" y="540" width="34" height="42" rx="5"/>
+ <rect x="868" y="260" width="34" height="42" rx="5"/><rect x="868" y="315" width="34" height="42" rx="5"/><rect x="868" y="370" width="34" height="42" rx="5"/><rect x="868" y="425" width="34" height="42" rx="5"/><rect x="868" y="480" width="34" height="42" rx="5"/><rect x="868" y="535" width="34" height="42" rx="5"/>
+ <rect x="918" y="330" width="34" height="42" rx="5"/><rect x="918" y="385" width="34" height="42" rx="5"/><rect x="918" y="440" width="34" height="42" rx="5"/><rect x="918" y="495" width="34" height="42" rx="5"/><rect x="918" y="550" width="34" height="42" rx="5"/>
+</g>
+<!-- play symbol -->
+<path d="M398 165 Q398 133 430 151 L678 293 Q710 312 678 331 L430 474 Q398 492 398 460 Z" fill="url(#play)" stroke="url(#chrome)" stroke-width="17" filter="url(#glow)"/>
+<path d="M426 197 L646 313 L426 428 Z" fill="#080811" opacity=".23"/>
+<text x="512" y="570" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="74" font-weight="900" letter-spacing="18" fill="url(#chrome)" stroke="#252532" stroke-width="2">YT</text>
+<text x="512" y="755" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="174" font-weight="900" font-style="italic" letter-spacing="-8" fill="url(#chrome)" stroke="#30303c" stroke-width="5" paint-order="stroke">PULSE</text>
+<path d="M120 790 H370 L420 770 L455 820 L490 755 L525 820 L560 770 L610 790 H904" fill="none" stroke="url(#neon)" stroke-width="9" filter="url(#glow)"/>
+<!-- gear -->
+<g transform="translate(512 880)" filter="url(#glow)">
+ <path d="M-25 -78 H25 L32 -54 L55 -43 L77 -54 L102 -18 L85 0 L102 20 L77 55 L53 44 L32 55 L25 80 H-25 L-32 55 L-54 44 L-78 55 L-102 20 L-85 0 L-102 -18 L-78 -54 L-55 -43 L-32 -54 Z" fill="url(#chrome)" stroke="url(#neon)" stroke-width="7"/>
+ <circle r="35" fill="#07070c" stroke="#d7dbe3" stroke-width="8"/>
+</g>
+</svg>

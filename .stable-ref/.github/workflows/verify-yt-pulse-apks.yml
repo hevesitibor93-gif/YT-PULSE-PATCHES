@@ -1,0 +1,64 @@
+name: Verify YT PULSE APK signatures and metadata
+
+on:
+  push:
+    branches:
+      - reseam-port
+    paths:
+      - ".github/workflows/verify-yt-pulse-apks.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download patched APKS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: YT-PULSE-20.05.46-RVX-TEST
+          path: output
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 47577309272
+
+      - name: Set up Android SDK build tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;36.0.0"
+
+      - name: Verify APK set, package metadata and signatures
+        run: |
+          set -euo pipefail
+          mkdir -p extracted
+          unzip -t output/YT-PULSE-20.05.46.apks
+          unzip -o output/YT-PULSE-20.05.46.apks -d extracted >/dev/null
+          test -s extracted/base.apk
+          test -s extracted/split_config.arm64_v8a.apk
+          test -s extracted/split_config.hu.apk
+          test -s extracted/split_config.xxhdpi.apk
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$BUILD_TOOLS/aapt" dump badging extracted/base.apk | tee badging.txt
+          grep -F "package: name='anddea.youtube'" badging.txt
+          for apk in extracted/*.apk; do
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk"
+          done
+          "$BUILD_TOOLS/apksigner" verify --print-certs extracted/base.apk > base-cert.txt
+          for apk in extracted/split_*.apk; do
+            "$BUILD_TOOLS/apksigner" verify --print-certs "$apk" > split-cert.txt
+            diff -u base-cert.txt split-cert.txt
+          done
+          sha256sum output/YT-PULSE-20.05.46.apks
+
+      - name: Upload verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-APK-VERIFICATION
+          path: |
+            badging.txt
+            base-cert.txt
+          if-no-files-found: error
+          retention-days: 7

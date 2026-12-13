@@ -1,0 +1,117 @@
+name: Build YT PULSE patches
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    name: Build Android-compatible RVP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build patch bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: ./gradlew :patches:buildAndroid --no-daemon -PgithubPackagesUsername="$GITHUB_ACTOR" -PgithubPackagesPassword="$GITHUB_TOKEN"
+
+      - name: Verify patches with ReVanced CLI
+        run: |
+          RVP=$(find patches/build/libs -maxdepth 1 -name '*.rvp' -print -quit)
+          test -n "$RVP"
+          curl -fsSL https://github.com/ReVanced/revanced-cli/releases/download/v6.0.0/revanced-cli-6.0.0-all.jar -o revanced-cli.jar
+          java -jar revanced-cli.jar list-patches --packages --versions --options -bp "$RVP" | tee patches-list.txt
+          grep -F "YT PULSE app name" patches-list.txt
+
+      - name: Test branding patch on a compiled Android fixture APK
+        id: fixture_test
+        continue-on-error: true
+        run: |
+          set -x
+          exec > >(tee fixture-test.log) 2>&1
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager was not found under $SDK_ROOT/cmdline-tools"
+            find /usr/local/lib/android/sdk -maxdepth 5 -type f -name sdkmanager -print || true
+            exit 1
+          fi
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --version
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          AAPT="$SDK_ROOT/build-tools/35.0.0/aapt"
+          test -x "$AAPT"
+          mkdir -p fixture/classes fixture/dex fixture/res/values
+          cat > fixture/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.google.android.youtube"
+              android:versionCode="1557278144"
+              android:versionName="20.40.45">
+              <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
+              <application android:label="Fixture YouTube" android:hasCode="false" />
+          </manifest>
+          EOF
+          cat > fixture/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="fixture_name">Fixture YouTube</string>
+          </resources>
+          EOF
+          "$AAPT" package -f -M fixture/AndroidManifest.xml -S fixture/res -I "$SDK_ROOT/platforms/android-35/android.jar" -F fixture.apk
+          cat > fixture/Fixture.java <<'EOF'
+          public final class Fixture {
+              public static void main(String[] args) {}
+          }
+          EOF
+          javac --release 8 -d fixture/classes fixture/Fixture.java
+          "$SDK_ROOT/build-tools/35.0.0/d8" --min-api 28 --output fixture/dex fixture/classes/Fixture.class
+          zip -j fixture.apk fixture/dex/classes.dex
+          RVP=$(find patches/build/libs -maxdepth 1 -name '*.rvp' -print -quit)
+          java -jar revanced-cli.jar patch -bp "$RVP" --exclusive -e "YT PULSE app name" -o fixture-patched.apk fixture.apk
+          "$AAPT" dump badging fixture-patched.apk | tee fixture-patched-badging.txt
+          grep -F "package: name='com.ytpulse.youtube'" fixture-patched-badging.txt
+          grep -F "application-label:'YT PULSE'" fixture-patched-badging.txt
+
+      - name: Upload fixture diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-FIXTURE-DIAGNOSTICS
+          path: |
+            fixture-test.log
+            fixture.apk
+            fixture-patched.apk
+            fixture-patched-badging.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Fail job if fixture test failed
+        if: steps.fixture_test.outcome == 'failure'
+        run: exit 1
+
+      - name: Upload RVP bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-PATCHES
+          path: patches/build/libs/*.rvp
+          if-no-files-found: error
+          retention-days: 14

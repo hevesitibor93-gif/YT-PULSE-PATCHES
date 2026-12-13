@@ -29,6 +29,7 @@ public final class PulseEqualizerDialog {
         content.setOrientation(LinearLayout.VERTICAL);
         int padding = dp(activity, 8);
         content.setPadding(padding, padding, padding, padding);
+        content.setBackgroundColor(0xFF10151D);
 
         PulseNativeProfile.ensureInitialized();
 
@@ -37,11 +38,11 @@ public final class PulseEqualizerDialog {
         engineRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView engineStatus = new TextView(activity);
         engineStatus.setTextSize(12f);
-        engineStatus.setTextColor(Color.WHITE);
+        engineStatus.setTextColor(0xFF55E6A5);
         engineStatus.setText(PulseSettings.nativeEngineEnabled.getValue()
-            ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
+            ? "PULSE NATÍV DSP" : "ANDROID HANG");
         Switch nativeSwitch = new Switch(activity);
-        nativeSwitch.setText("Native DSP");
+        nativeSwitch.setText("Natív DSP");
         nativeSwitch.setChecked(PulseSettings.nativeEngineEnabled.getValue());
         engineRow.addView(engineStatus, new LinearLayout.LayoutParams(
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
@@ -62,13 +63,15 @@ public final class PulseEqualizerDialog {
         subBassLabel.setTextSize(12f);
         SeekBar subBassSlider = new SeekBar(activity);
         subBassSlider.setMax(48);
+        subBassSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFFB74D));
+        subBassSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFB74D));
         subBassSlider.setProgress(Math.round(
             (PulseSettings.nativeEngineEnabled.getValue()
                 ? PulseSettings.subBassDb.getValue().floatValue()
                 : PulseSettings.androidSubBassLevel.getValue().floatValue()) * 2f
         ));
         TextView subBassValue = new TextView(activity);
-        subBassValue.setTextColor(0xFF27C6D9);
+        subBassValue.setTextColor(0xFFFFB74D);
         subBassValue.setTextSize(12f);
         subBassValue.setMinWidth(dp(activity, 48));
         subBassValue.setGravity(Gravity.END);
@@ -79,7 +82,7 @@ public final class PulseEqualizerDialog {
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
         ));
         subBassRow.addView(subBassValue);
-        content.addView(subBassRow);
+        addSliderRow(content, subBassRow, activity);
 
         LinearLayout harmonicRow = new LinearLayout(activity);
         harmonicRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -105,7 +108,7 @@ public final class PulseEqualizerDialog {
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
         ));
         harmonicRow.addView(harmonicValue);
-        content.addView(harmonicRow);
+        addSliderRow(content, harmonicRow, activity);
         harmonicSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (!fromUser) return;
@@ -116,13 +119,47 @@ public final class PulseEqualizerDialog {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
+        LinearLayout widthRow = new LinearLayout(activity);
+        widthRow.setOrientation(LinearLayout.HORIZONTAL);
+        widthRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView widthLabel = new TextView(activity);
+        widthLabel.setText("TÉRSZÉLESSÉG");
+        widthLabel.setTextColor(Color.WHITE);
+        widthLabel.setTextSize(12f);
+        SeekBar widthSlider = new SeekBar(activity);
+        widthSlider.setMax(200);
+        widthSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF55E6A5));
+        widthSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFF55E6A5));
+        widthSlider.setProgress(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()));
+        TextView widthValue = new TextView(activity);
+        widthValue.setTextColor(0xFF55E6A5);
+        widthValue.setTextSize(12f);
+        widthValue.setMinWidth(dp(activity, 48));
+        widthValue.setGravity(Gravity.END);
+        widthRow.addView(widthLabel, new LinearLayout.LayoutParams(dp(activity, 92), LinearLayout.LayoutParams.WRAP_CONTENT));
+        widthRow.addView(widthSlider, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        widthRow.addView(widthValue);
+        addSliderRow(content, widthRow, activity);
+        widthSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                PulseSettings.nativeStereoWidth.setValue((double) progress);
+                widthValue.setText(progress + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+
+        widthValue.setText(Math.round(PulseSettings.nativeStereoWidth.getValue().floatValue()) + "%");
+
         Runnable updateEngineUi = () -> {
             boolean nativeMode = PulseSettings.nativeEngineEnabled.getValue();
-            engineStatus.setText(nativeMode ? "PULSE NATIVE DSP" : "ANDROID AUDIO");
+            engineStatus.setText(nativeMode ? "PULSE NATÍV DSP" : "ANDROID HANG");
             subBassRow.setVisibility(View.VISIBLE);
             harmonicRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
             harmonicValue.setText(Math.round(PulseSettings.nativeHarmonicEnhancement.getValue().floatValue()) + "%");
-            subBassLabel.setText("SUB BASS");
+            widthRow.setVisibility(nativeMode ? View.VISIBLE : View.GONE);
+            subBassLabel.setText("MÉLYHANG");
             float subValue = nativeMode
                 ? PulseSettings.subBassDb.getValue().floatValue()
                 : PulseSettings.androidSubBassLevel.getValue().floatValue();
@@ -155,7 +192,7 @@ public final class PulseEqualizerDialog {
         updateEngineUi.run();
 
         Button reset = new Button(activity);
-        reset.setText("EQ alaphelyzetbe");
+        reset.setText("Hangszínszabályzó visszaállítása");
         reset.setOnClickListener(view -> {
             for (int i = 0; i < 10; i++) setBand(i, 0.0);
             equalizer.invalidate();
@@ -200,6 +237,25 @@ public final class PulseEqualizerDialog {
                 WindowManager.LayoutParams.WRAP_CONTENT
             );
         }
+    }
+
+    private static void addSliderRow(LinearLayout parent, LinearLayout row, Activity activity) {
+        int spacing = dp(activity, 7);
+        row.setPadding(0, dp(activity, 5), 0, dp(activity, 5));
+        row.setMinimumHeight(dp(activity, 56));
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child instanceof SeekBar) {
+                child.setMinimumHeight(dp(activity, 48));
+            }
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.topMargin = spacing;
+        params.bottomMargin = spacing;
+        parent.addView(row, params);
     }
 
     private static void dialogSettings(Activity activity) {
@@ -266,13 +322,17 @@ public final class PulseEqualizerDialog {
             "31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"
         };
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private static final int[] SPECTRUM = {
+            0xFFFF5C7A, 0xFFFF9F43, 0xFFFFD166, 0xFFB8E986, 0xFF55E6A5,
+            0xFF43D9D9, 0xFF4DB6FF, 0xFF7C9CFF, 0xFFB58CFF, 0xFFFF7BD5
+        };
         private final float density;
 
         EqualizerView(Activity activity) {
             super(activity);
             density = activity.getResources().getDisplayMetrics().density;
             setMinimumHeight(dp(activity, 180));
-            setContentDescription("Egysoros, tízsávos hangszínszabályzó. A függőleges csúszkákkal állítható az egyes sávok erősítése.");
+            setContentDescription("Tízsávos grafikus hangszínszabályzó. A függőleges csúszkákkal állítható az egyes frekvenciasávok erősítése.");
         }
 
         private float d(float value) { return value * density; }
@@ -301,15 +361,15 @@ public final class PulseEqualizerDialog {
 
                 paint.setStrokeWidth(d(2.5f));
                 paint.setStrokeCap(Paint.Cap.ROUND);
-                paint.setColor(0xFF555B66);
+                paint.setColor(0xFF39414D);
                 canvas.drawLine(x, top, x, bottom, paint);
 
                 paint.setStrokeWidth(d(3.5f));
-                paint.setColor(0xFF27C6D9);
+                paint.setColor(SPECTRUM[i]);
                 canvas.drawLine(x, center, x, y, paint);
 
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(Color.WHITE);
+                paint.setColor(SPECTRUM[i]);
                 canvas.drawCircle(x, y, d(5), paint);
 
                 paint.setTextAlign(Paint.Align.CENTER);

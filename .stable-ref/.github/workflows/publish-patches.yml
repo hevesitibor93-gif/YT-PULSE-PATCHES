@@ -1,0 +1,46 @@
+name: Publish YT PULSE patch source
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build patch bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: ./gradlew :patches:buildAndroid --no-daemon -PgithubPackagesUsername="$GITHUB_ACTOR" -PgithubPackagesPassword="$GITHUB_TOKEN"
+
+      - name: Publish bundle to stable raw URL
+        run: |
+          mkdir -p dist
+          cp patches/build/libs/*.rvp dist/yt-pulse-patches-v1.0.5.rvp
+          test -s dist/yt-pulse-patches-v1.0.5.rvp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/yt-pulse-patches-v1.0.5.rvp
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish YT PULSE patch bundle"
+            git push
+          fi

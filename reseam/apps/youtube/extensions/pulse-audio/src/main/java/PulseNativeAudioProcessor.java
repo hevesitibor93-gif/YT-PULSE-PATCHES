@@ -30,6 +30,7 @@ public final class PulseNativeAudioProcessor extends ded {
     private final float[] currentEq = new float[10];
     private float currentSubBass;
     private float currentHarmonicEnhancement = 0.25f;
+    private float currentStereoWidth = 1.0f;
     private float currentOutputGain = 1.0f;
     private boolean wasNativeActive;
     // Reuse the DSP working array; output ByteBuffers are transferred to Media3 and cannot be reused safely.
@@ -117,6 +118,9 @@ public final class PulseNativeAudioProcessor extends ded {
             float[] processedSamples = processingSamples;
             float peak = 0.0f;
             int sampleIndex = 0;
+            final float stereoWidth = Math.max(0.0f, Math.min(2.0f,
+                PulseSettings.nativeStereoWidth.getValue().floatValue() / 100.0f));
+            currentStereoWidth += (stereoWidth - currentStereoWidth) * EQ_SMOOTHING;
             for (int frame = 0; frame < frames; frame++) {
                 for (int channel = 0; channel < channelCount; channel++) {
                     float sample = encoding == 2
@@ -136,6 +140,18 @@ public final class PulseNativeAudioProcessor extends ded {
 
                     processedSamples[sampleIndex++] = processed;
                     peak = Math.max(peak, Math.abs(processed));
+                }
+                // Mid/side stereo width. Mono and multichannel streams remain untouched.
+                if (channelCount == 2) {
+                    float left = processedSamples[sampleIndex - 2];
+                    float right = processedSamples[sampleIndex - 1];
+                    float mid = (left + right) * 0.5f;
+                    float side = (left - right) * 0.5f;
+                    left = mid + side * currentStereoWidth;
+                    right = mid - side * currentStereoWidth;
+                    processedSamples[sampleIndex - 2] = left;
+                    processedSamples[sampleIndex - 1] = right;
+                    peak = Math.max(peak, Math.max(Math.abs(left), Math.abs(right)));
                 }
             }
 
@@ -206,6 +222,7 @@ public final class PulseNativeAudioProcessor extends ded {
         for (int i = 0; i < currentEq.length; i++) currentEq[i] = 0f;
         currentSubBass = 0f;
         currentHarmonicEnhancement = 0.25f;
+        currentStereoWidth = 1.0f;
         currentOutputGain = 1.0f;
         wasNativeActive = false;
         loggedPcm = false;

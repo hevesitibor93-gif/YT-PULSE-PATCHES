@@ -18,6 +18,12 @@ object PulseSettings : SettingsGroup(PulseStrings) {
         slider = Slider(0.0, 100.0, 1.0, "%", dialog = false),
         takesEffect = TakesEffect.IMMEDIATELY,
     )
+    val nativeStereoWidth by number(
+        default = 100.0,
+        key = "native_stereo_width",
+        slider = Slider(0.0, 200.0, 1.0, "%", dialog = false),
+        takesEffect = TakesEffect.IMMEDIATELY,
+    )
     val subBassDb by number(
         default = 0.0,
         key = "sub_bass_db",
