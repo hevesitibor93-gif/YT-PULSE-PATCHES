@@ -12,6 +12,8 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Map;
@@ -39,6 +41,17 @@ public final class PulseSmartRecommendations {
     private static final Pattern VIDEO_ID_PATTERN =
             Pattern.compile("/vi(?:_webp)?/([A-Za-z0-9_-]{11})/");
     private static final Pattern VALID_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{11}$");
+    // YouTube channel browse IDs are embedded in many video-card protobuf payloads.
+    // If no reliable channel ID is present, the card is left untouched.
+    private static final Pattern CHANNEL_ID_PATTERN =
+            Pattern.compile("UC[A-Za-z0-9_-]{22}");
+    private static final int MAX_CARDS_PER_CHANNEL_PER_FEED = 2;
+    private static final long FEED_SESSION_MS = 5L * 60L * 1000L;
+    private static final Set<String> FEED_SEEN_VIDEO_IDS =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    private static final Map<String, Integer> FEED_CHANNEL_COUNTS =
+            new ConcurrentHashMap<>();
+    private static long feedSessionStartedMs;
 
     private static String activeVideoId = "";
     private static long activeVideoDuration;
@@ -193,8 +206,38 @@ public final class PulseSmartRecommendations {
             }
 
             Matcher matcher = VIDEO_ID_PATTERN.matcher(raw);
+            String videoId = null;
             while (matcher.find()) {
-                if (isInRestPeriod(matcher.group(1))) return true;
+                videoId = matcher.group(1);
+                if (isInRestPeriod(videoId)) return true;
+            }
+
+            // Diversify the visible Home feed by limiting how many distinct videos
+            // from one identifiable channel appear in the same feed session.
+            // This does not invent recommendations or alter YouTube's ranking; it
+            // lets additional server-provided cards (including other artists) surface.
+            if (videoId != null) {
+                Matcher channelMatcher = CHANNEL_ID_PATTERN.matcher(raw);
+                if (channelMatcher.find()) {
+                    String channelId = channelMatcher.group();
+                    synchronized (PulseSmartRecommendations.class) {
+                        long now = SystemClock.elapsedRealtime();
+                        if (feedSessionStartedMs == 0L
+                                || now - feedSessionStartedMs > FEED_SESSION_MS) {
+                            FEED_SEEN_VIDEO_IDS.clear();
+                            FEED_CHANNEL_COUNTS.clear();
+                            feedSessionStartedMs = now;
+                        }
+
+                        // Litho may evaluate the same card repeatedly. Count each
+                        // video only once so rerenders cannot gradually hide it.
+                        if (FEED_SEEN_VIDEO_IDS.add(videoId)) {
+                            int count = FEED_CHANNEL_COUNTS.getOrDefault(channelId, 0);
+                            if (count >= MAX_CARDS_PER_CHANNEL_PER_FEED) return true;
+                            FEED_CHANNEL_COUNTS.put(channelId, count + 1);
+                        }
+                    }
+                }
             }
         } catch (Throwable ignored) {
             // Unknown page, malformed protobuf, or unavailable preferences: do not hide.
