@@ -71,6 +71,13 @@ public final class PulseSmartRecommendations {
      * Registers the filter in the 20.05-20.21 legacy Litho bridge.
      * The filter is added directly to its live path trie; no existing filter array is modified.
      */
+    /** Called after the main Activity has completed onCreate. */
+    @Export
+    public static synchronized void onMainActivityCreated() {
+        android.util.Log.i("YTPULSE", "MainActivity onCreate hook reached");
+        installFilter();
+    }
+
     @Export
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static synchronized void installFilter() {
