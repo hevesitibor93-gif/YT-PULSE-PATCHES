@@ -30,6 +30,10 @@ public final class PulseSmartRecommendations {
     private static final String ENTRY_PREFIX = "v_";
     private static final long REST_PERIOD_MS = 70L * 60L * 60L * 1000L;
     private static final long ENTRY_MAX_AGE_MS = 30L * 24L * 60L * 60L * 1000L;
+    // Progress callbacks are normally about once per second, but can be delayed by
+    // scheduling, buffering, or background playback. Position deltas keep pause time out.
+    private static final long MAX_TICK_GAP_MS = 30_000L;
+    private static final long SEEK_TOLERANCE_MS = 1_200L;
     private static final int MAX_ENTRIES = 500;
 
     private static final Pattern VIDEO_ID_PATTERN =
@@ -131,15 +135,22 @@ public final class PulseSmartRecommendations {
                 long elapsed = now - lastTickElapsedMs;
                 long positionDelta = positionMs - lastPositionMs;
 
-                // Ignore long gaps (pause/background/resume) and backward seeks.
-                // Convert media-position progress to wall time using playback speed.
-                if (elapsed > 0L && elapsed <= 2500L && positionDelta > 0L) {
+                // Count only time backed by real forward media progress. This avoids
+                // treating a forward seek as watched time, while tolerating delayed callbacks.
+                if (elapsed > 0L && elapsed <= MAX_TICK_GAP_MS && positionDelta > 0L) {
                     double speed = invokeVideoDouble("getPlaybackSpeed");
                     if (!(speed > 0.0 && speed <= 4.0)) speed = 1.0;
-                    long mediaWallTime = Math.round(positionDelta / speed);
-                    long increment = Math.min(elapsed, mediaWallTime + 150L);
-                    if (increment > 0L && increment <= 2500L) {
-                        accumulatedPlaybackMs += increment;
+
+                    long expectedMediaProgress = Math.round(elapsed * speed);
+                    boolean plausibleProgress =
+                            positionDelta <= expectedMediaProgress + SEEK_TOLERANCE_MS;
+
+                    if (plausibleProgress) {
+                        long mediaWallTime = Math.round(positionDelta / speed);
+                        long increment = Math.min(elapsed, mediaWallTime);
+                        if (increment > 0L) {
+                            accumulatedPlaybackMs += increment;
+                        }
                     }
                 }
             }
