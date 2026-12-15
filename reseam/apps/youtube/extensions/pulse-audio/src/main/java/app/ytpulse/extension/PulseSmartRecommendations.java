@@ -52,6 +52,8 @@ public final class PulseSmartRecommendations {
     private static final Map<String, Integer> FEED_CHANNEL_COUNTS =
             new ConcurrentHashMap<>();
     private static long feedSessionStartedMs;
+    // Keep diagnostic output bounded: only the first 40 matching Home cards per app session.
+    private static int diagnosticLoggedCards;
 
     private static String activeVideoId = "";
     private static long activeVideoDuration;
@@ -185,61 +187,89 @@ public final class PulseSmartRecommendations {
     @Export
     public static boolean shouldHide(String path, byte[] buffer) {
         try {
-            if (!isEnabled() || path == null || buffer == null
+            if (path == null || buffer == null
                     || !path.contains("video_lockup_with_attachment.")) {
                 return false;
             }
 
-            // Restrict filtering to the actual Home browse page. All unknown pages fail open.
-            if (!"FEwhat_to_watch".equals(invokeRootString("getBrowseId"))
-                    || !isHomeNavigationSelected()
-                    || invokeRootBoolean("isPlayerActive")
-                    || invokeRootBoolean("isSearchBarActive")
-                    || invokeRootBoolean("isShortsActive")) {
-                return false;
-            }
-
+            // Collect the exact gate and metadata results before deciding whether to filter.
+            boolean enabled = isEnabled();
+            String browseId = invokeRootString("getBrowseId");
+            boolean homeNavigation = isHomeNavigationSelected();
+            boolean playerActive = invokeRootBoolean("isPlayerActive");
+            boolean searchActive = invokeRootBoolean("isSearchBarActive");
+            boolean shortsActive = invokeRootBoolean("isShortsActive");
             String raw = new String(buffer, StandardCharsets.ISO_8859_1);
-            // Mix playlists are explicitly excluded; unknown cards without a video ID fail open.
-            if (raw.contains("?list=RD") || raw.contains("&list=RD")) {
-                return false;
-            }
 
             Matcher matcher = VIDEO_ID_PATTERN.matcher(raw);
             String videoId = null;
+            boolean watchedRecently = false;
             while (matcher.find()) {
                 videoId = matcher.group(1);
-                if (isInRestPeriod(videoId)) return true;
+                if (isInRestPeriod(videoId)) {
+                    watchedRecently = true;
+                    break;
+                }
             }
+
+            Matcher channelMatcher = CHANNEL_ID_PATTERN.matcher(raw);
+            String channelId = channelMatcher.find() ? channelMatcher.group() : "NONE";
+            boolean mixPlaylist = raw.contains("?list=RD") || raw.contains("&list=RD");
+            boolean homeContext = "FEwhat_to_watch".equals(browseId)
+                    && homeNavigation && !playerActive && !searchActive && !shortsActive;
+
+            // Log only a small sample. The raw protobuf is deliberately never logged.
+            synchronized (PulseSmartRecommendations.class) {
+                if (diagnosticLoggedCards < 40) {
+                    diagnosticLoggedCards++;
+                    android.util.Log.i("YTPULSE_REC",
+                            "card#" + diagnosticLoggedCards
+                                    + " enabled=" + enabled
+                                    + " browse=" + browseId
+                                    + " homeNav=" + homeNavigation
+                                    + " player=" + playerActive
+                                    + " search=" + searchActive
+                                    + " shorts=" + shortsActive
+                                    + " videoId=" + (videoId == null ? "NONE" : videoId)
+                                    + " channelId=" + channelId
+                                    + " watched70h=" + watchedRecently
+                                    + " mix=" + mixPlaylist
+                                    + " path=" + path);
+                }
+            }
+
+            if (!enabled || !homeContext || mixPlaylist) return false;
+            if (watchedRecently) return true;
 
             // Diversify the visible Home feed by limiting how many distinct videos
             // from one identifiable channel appear in the same feed session.
             // This does not invent recommendations or alter YouTube's ranking; it
             // lets additional server-provided cards (including other artists) surface.
-            if (videoId != null) {
-                Matcher channelMatcher = CHANNEL_ID_PATTERN.matcher(raw);
-                if (channelMatcher.find()) {
-                    String channelId = channelMatcher.group();
-                    synchronized (PulseSmartRecommendations.class) {
-                        long now = SystemClock.elapsedRealtime();
-                        if (feedSessionStartedMs == 0L
-                                || now - feedSessionStartedMs > FEED_SESSION_MS) {
-                            FEED_SEEN_VIDEO_IDS.clear();
-                            FEED_CHANNEL_COUNTS.clear();
-                            feedSessionStartedMs = now;
-                        }
+            if (videoId != null && !"NONE".equals(channelId)) {
+                synchronized (PulseSmartRecommendations.class) {
+                    long now = SystemClock.elapsedRealtime();
+                    if (feedSessionStartedMs == 0L
+                            || now - feedSessionStartedMs > FEED_SESSION_MS) {
+                        FEED_SEEN_VIDEO_IDS.clear();
+                        FEED_CHANNEL_COUNTS.clear();
+                        feedSessionStartedMs = now;
+                    }
 
-                        // Litho may evaluate the same card repeatedly. Count each
-                        // video only once so rerenders cannot gradually hide it.
-                        if (FEED_SEEN_VIDEO_IDS.add(videoId)) {
-                            int count = FEED_CHANNEL_COUNTS.getOrDefault(channelId, 0);
-                            if (count >= MAX_CARDS_PER_CHANNEL_PER_FEED) return true;
-                            FEED_CHANNEL_COUNTS.put(channelId, count + 1);
+                    // Litho may evaluate the same card repeatedly. Count each
+                    // video only once so rerenders cannot gradually hide it.
+                    if (FEED_SEEN_VIDEO_IDS.add(videoId)) {
+                        int count = FEED_CHANNEL_COUNTS.getOrDefault(channelId, 0);
+                        if (count >= MAX_CARDS_PER_CHANNEL_PER_FEED) {
+                            android.util.Log.i("YTPULSE_REC",
+                                    "hide-diversity videoId=" + videoId + " channelId=" + channelId);
+                            return true;
                         }
+                        FEED_CHANNEL_COUNTS.put(channelId, count + 1);
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            android.util.Log.w("YTPULSE_REC", "diagnostic/filter error; card left visible", error);
             // Unknown page, malformed protobuf, or unavailable preferences: do not hide.
         }
         return false;
