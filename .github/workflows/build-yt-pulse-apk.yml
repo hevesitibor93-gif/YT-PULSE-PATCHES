@@ -65,14 +65,21 @@ jobs:
           } > "$GENERATED"
           test -s "$GENERATED"
 
-      - name: Download verified YouTube 20.05.46 ARM64 source artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: YT-PULSE-YOUTUBE-20.05.46-ARM64-SOURCE
-          path: input
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: 47577030470
+      - name: Download verified YouTube 20.05.46 ARM64 split APKs
+        run: |
+          set -euo pipefail
+          mkdir -p input
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/wr4gow7hbxfh2nkwverd1/base.apk?rlkey=50yu9wodyqrybfipr1eonunhs&st=ncgpg405&dl=1' -o input/base.apk
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/mqqfyv8q72rs24a8vx3st/split_config.arm64_v8a.apk?rlkey=wq558xx5fpzre6fvqnbyld8fa&st=q50tzdfy&dl=1' -o input/split_config.arm64_v8a.apk
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/6fmyqewxqufd8umgtm781/split_config.hu.apk?rlkey=0lyx1ubaj6aj96cig2kmoh4xx&st=hmt1i0yw&dl=1' -o input/split_config.hu.apk
+          curl -fL --retry 3 'https://www.dropbox.com/scl/fi/ynnchsv06tu1bflwkqbgr/split_config.xxhdpi.apk?rlkey=osw3n25lalfx5eeot3veucfrc&st=2lzjjzht&dl=1' -o input/split_config.xxhdpi.apk
+          for apk in input/*.apk; do
+            test -s "$apk"
+            unzip -t "$apk"
+          done
+          zip -j input/youtube-20.05.46-arm64.apks input/*.apk
+          unzip -t input/youtube-20.05.46-arm64.apks
+          sha256sum input/*.apk input/*.apks
 
       - name: Verify source APK set
         run: |
