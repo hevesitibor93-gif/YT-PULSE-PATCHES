@@ -6,7 +6,6 @@ import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.litho.lithoFilterPatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.reseam.patch.after
-import app.reseam.patch.before
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.opcode
 import app.reseam.patch.method
@@ -53,9 +52,9 @@ val ytPulseSmartRecommendationsPatch = patch(YoutubePatchStrings.ytPulseSmartRec
             call(PulseSmartRecommendations.onVideoTime, param(0))
         }
 
-        // Install before YouTube builds the first Home Litho feed components.
-        pulseMainActivityOnCreateFingerprint.before {
-            call(PulseSmartRecommendations.installFilter)
+        // Install after Activity initialization, before the Home feed is laid out.
+        pulseMainActivityOnCreateFingerprint.after {
+            call(PulseSmartRecommendations.onMainActivityCreated)
         }
     }
 }
