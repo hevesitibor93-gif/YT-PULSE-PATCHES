@@ -225,6 +225,17 @@ EOF
           unzip -t YT-PULSE-20.05.46-GmsCore-setup.zip
           cd ..
 
+      - name: Upload PULSE + GmsCore setup package
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-20.05.46-GmsCore-SETUP
+          path: |
+            output/YT-PULSE-20.05.46-GmsCore-setup.zip
+            output/YT-PULSE-GmsCore.apk
+            output/INSTALL-HU.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Verify patched output and persistent APK signature
         run: |
           set -euo pipefail
