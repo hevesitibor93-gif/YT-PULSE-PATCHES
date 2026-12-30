@@ -200,6 +200,31 @@ jobs:
           mv "$RUNNER_TEMP/YT-PULSE-20.05.46-signed.apk" output/YT-PULSE-20.05.46.apk
           rm -f "$KEYSTORE"
 
+      - name: Download matching ReVanced GmsCore for PULSE Google sign-in
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          GMSCORE_URL="https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-signed.apk"
+          curl -fL --retry 3 "$GMSCORE_URL" -o output/YT-PULSE-GmsCore.apk
+          echo "62119f040d629a9cd3225f280649a464936730c6466cafb5b9dd5ded14269a65  output/YT-PULSE-GmsCore.apk" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging output/YT-PULSE-GmsCore.apk | grep -F "package: name='app.revanced.android.gms'"
+          cat > output/INSTALL-HU.txt <<'EOF'
+YT PULSE 20.05.46 + GmsCore csomag
+
+Vendégmódban a PULSE használható GmsCore nélkül.
+Google-fiókos bejelentkezéshez:
+1. Telepítsd a YT-PULSE-GmsCore.apk fájlt.
+2. Nyisd meg egyszer a GmsCore-t, és add hozzá a Google-fiókodat.
+3. A telefon Beállítások > Alkalmazások > GmsCore > Akkumulátor menüjében állítsd korlátozás nélkülire.
+4. Ezután indítsd el a YT PULSE-t és jelentkezz be.
+
+A két APK külön települ: az Android biztonsági okból nem engedi a GmsCore szolgáltatást egy másik alkalmazás APK-jába összeolvasztani.
+EOF
+          cd output
+          zip -9 YT-PULSE-20.05.46-GmsCore-setup.zip YT-PULSE-20.05.46.apk YT-PULSE-GmsCore.apk INSTALL-HU.txt
+          unzip -t YT-PULSE-20.05.46-GmsCore-setup.zip
+          cd ..
+
       - name: Verify patched output and persistent APK signature
         run: |
           set -euo pipefail
